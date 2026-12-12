@@ -276,7 +276,7 @@ function loadChallenge(i){
  let src=L.ore;
  if(L.pile){src=[];const[px,fl]=L.pile;for(let rw=0;rw<4;rw++)for(let c=0;c<4-rw;c++)src.push([px+18+rw*16+c*32,fl-16-rw*28]);}
  if(L.scatter){src=[];const R=rng(5150);for(let k=0;k<2000&&src.length<L.scatter;k++){const x=420+R()*2400,y=70+R()*560;if(clear(x,y,22)&&!src.some(q=>Math.hypot(q[0]-x,q[1]-y)<110))src.push([x,y]);}}
- ore=src.map(o=>({x:o[0],y:o[1],vx:0,vy:0,v:1,got:false}));
+ ore=src.map(o=>({x:o[0],y:o[1],ox:o[0],oy:o[1],vx:0,vy:0,v:1,got:false}));
  pows=(L.pow||[]).map(p=>({x:p[0],y:p[1],k:p[2],born:-9}));
  buildWorld(i*977+13);resetRun();
  if(L.hooked){chain=[ore[0]];toast("Pod already hooked. Haul it to the finish");}else toast("Hold to launch");
@@ -516,7 +516,7 @@ function podStep(h,fixed){
  for(let j=0;j<chain.length;j++){const o=chain[j];
   if(podOut(o)){const sp=Math.hypot(o.vx,o.vy);
    if(sp>ST.line&&fx.shield){delete fx.shield;toast("Shield saved the pod");beep([300,200],.08,"sawtooth",.06);o.x=prev[j][0];o.y=prev[j][1];o.vx*=-.3;o.vy*=-.3;continue;}
-   if(sp>ST.line){explode(o);o.got=true;if(mode==="career")ore=ore.filter(p=>p!==o);
+   if(sp>ST.line){explode(o);o.got=true;if(mode==="career")ore=ore.filter(p=>p!==o);else respawnLater(o);
     const rest=chain.slice(j+1);for(const q of rest){q.loose=true;q.noHook=time+1.5;loose.push(q);}
     chain=chain.slice(0,j);toast(rest.length?"Pod smashed! The pods below it broke free":"Pod smashed!");
     if(L.run==="rush")toast("Pod smashed! "+(ore.length-ore.filter(p=>p.got).length)+" left");
@@ -535,7 +535,7 @@ function alienStep(dt){
   if(z.life<=0||(z.ent&&!inn)){if(z.life>0)for(let q=0;q<5;q++)particles.push({x:z.x,y:z.y,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120,life:.3,max:.3,col:"#ff3b5c"});lasers.splice(i,1);continue;}
   if(!live)continue;
   let hitPod=-1;for(let j=0;j<chain.length;j++){if(Math.hypot(chain[j].x-z.x,chain[j].y-z.y)<13){hitPod=j;break;}}
-  if(hitPod>=0){const o=chain[hitPod];lasers.splice(i,1);explode(o);o.got=true;if(mode==="career")ore=ore.filter(p=>p!==o);
+  if(hitPod>=0){const o=chain[hitPod];lasers.splice(i,1);explode(o);o.got=true;if(mode==="career")ore=ore.filter(p=>p!==o);else respawnLater(o);
    const rest=chain.slice(hitPod+1);for(const q of rest){q.loose=true;q.noHook=time+1.5;loose.push(q);}chain=chain.slice(0,hitPod);toast("Your ore took the laser!");continue;}
   if(Math.hypot(ship.x-z.x,ship.y-z.y)<15*GEO.sx){lasers.splice(i,1);
    if(fx.shield){delete fx.shield;toast("Shield blocked the laser");beep([300,200],.08,"sawtooth",.06);continue;}
@@ -582,6 +582,10 @@ function drawAlien(){
  ctx.shadowBlur=8*dpr;for(let k=0;k<6;k++){const a=A.spin+k*1.047,x=Math.cos(a)*20,y=Math.sin(a)*4;ctx.fillStyle=k%2?"#ff2bd6":"#ffd400";ctx.beginPath();ctx.arc(x,y+1,1.8,0,6.283);ctx.fill();}
  ctx.shadowBlur=0;ctx.restore();
 }
+function respawnLater(o){if(mode!=="challenge"||L.noDeliver)return;o.respawnAt=time+2;o.loose=false;loose=loose.filter(q=>q!==o);}
+function respawnTick(){for(const o of ore){if(o.respawnAt&&time>=o.respawnAt){o.respawnAt=0;o.got=false;o.x=o.ox;o.y=o.oy;o.vx=0;o.vy=0;o.born=time;o.noHook=time+.8;
+  for(let q=0;q<16;q++){const a=Math.random()*6.283;particles.push({x:o.x+Math.cos(a)*30,y:o.y+Math.sin(a)*30,vx:-Math.cos(a)*60,vy:-Math.sin(a)*60,life:.5,max:.5,col:"#00e5ff"});}
+  toast("Replacement pod is back at its spot");}}}
 function looseStep(dt){
  if(!loose.length)return;
  const N=3,h=dt/N,g=L.g*(fx.grav?.3:1),hp=homePad();
@@ -594,7 +598,7 @@ function looseStep(dt){
    else{deposited++;toast("Delivered after the wreck!");}
    continue;}
   if(podOut(o)){const sp=Math.hypot(o.vx,o.vy);
-   if(sp>ST.line){loose.splice(i,1);o.got=true;o.loose=false;explode(o);if(mode==="career")ore=ore.filter(p=>p!==o);continue;}
+   if(sp>ST.line){loose.splice(i,1);o.got=true;o.loose=false;explode(o);if(mode==="career")ore=ore.filter(p=>p!==o);else respawnLater(o);continue;}
    o.x=px;o.y=py;o.vx*=-.2;o.vy*=-.2;if(Math.hypot(o.vx,o.vy)<6){o.vx=0;o.vy=0;loose.splice(i,1);o.loose=false;}}
  }
 }
@@ -649,6 +653,7 @@ function update(dt){
     if(chain.length){const N=3;for(let k=0;k<N&&state==="grounded";k++)podStep(dt/N,true);}
     if(state==="grounded"&&want&&hasFuel){state="fly";liftT=.5;liftPad={x1:-1e9,x2:1e9,y:G.y};ground=null;ship.y-=2;runStarted=true;}}}}
  alienStep(dt);
+ respawnTick();
  if(liftT>0)liftT-=dt;
  if(rockGrace>0)rockGrace-=dt;
  for(const rk of L.rocks){rk.rot+=rk.w*dt;rockPts(rk);}
