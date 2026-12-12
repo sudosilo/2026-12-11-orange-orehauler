@@ -105,16 +105,16 @@ const CHALLENGES=[
  {name:"Sawtooth",g:12,hue:20,hooked:true,rooms:[[0,0,300,220],[1750,-150,350,300]],
   tubes:[[250,110,600,-200,55],[600,-200,900,200,55],[900,200,1200,-200,55],[1200,-200,1500,200,55],[1500,200,1800,0,55]],
   pads:[{x1:100,x2:200,y:220,t:"start"},{x1:1870,x2:1970,y:150,t:"home"}],ore:[[205,200]],pow:[[900,200,"surge"],[1500,200,"surge"]]},
- {name:"Zero Maze",g:0,hue:140,aliens:true,rooms:[[0,0,300,220],[760,740,320,240]],
+ {name:"Zero Maze",g:0,hue:140,rooms:[[0,0,300,220],[760,740,320,240]],
   tubes:[[280,110,600,110,45],[600,110,600,500,45],[600,500,200,500,45],[200,500,200,850,45],[200,850,800,850,45]],
   pads:[{x1:100,x2:200,y:220,t:"home"},{x1:870,x2:970,y:980,t:"fuel"}],ore:[[440,110],[600,310],[400,500],[200,680],[500,850],[960,820]],pow:[[600,110,"gyro"],[200,500,"surge"]]},
- {name:"Needle",g:0,hue:280,hooked:true,aliens:true,rooms:[[0,0,300,220],[1650,-150,300,300]],
+ {name:"Needle",g:0,hue:280,hooked:true,rooms:[[0,0,300,220],[1650,-150,300,300]],
   tubes:[[280,110,700,110,40],[700,110,700,600,40],[700,600,1300,600,40],[1300,600,1300,0,40],[1300,0,1700,0,40]],
   pads:[{x1:100,x2:200,y:220,t:"start"},{x1:1750,x2:1850,y:150,t:"home"}],ore:[[205,200]],pow:[[1000,600,"gyro"]]},
- {name:"Heavy Ore",g:70,hue:350,aliens:true,rooms:[[0,0,360,260],[40,-760,500,300],[960,-760,320,300]],
+ {name:"Heavy Ore",g:70,hue:350,rooms:[[0,0,360,260],[40,-760,500,300],[960,-760,320,300]],
   tubes:[[180,40,180,-500,55],[500,-610,1000,-610,50]],
   pads:[{x1:130,x2:230,y:260,t:"home"},{x1:1070,x2:1170,y:-460,t:"fuel"}],ore:[[180,-260],[150,-620],[430,-680],[1180,-690]],pow:[[300,-520,"grav"],[750,-610,"overdrive"]]},
- {name:"Lattice",g:20,hue:260,aliens:true,rooms:[[0,0,320,240],[650,-650,300,280],[650,560,300,260],[1260,0,320,240]],
+ {name:"Lattice",g:20,hue:260,rooms:[[0,0,320,240],[650,-650,300,280],[650,560,300,260],[1260,0,320,240]],
   tubes:[[300,120,800,120,50],[800,120,800,-400,50],[800,120,800,600,50],[800,120,1300,120,50]],
   pads:[{x1:110,x2:210,y:240,t:"home"},{x1:1380,x2:1480,y:240,t:"fuel"},{x1:760,x2:860,y:820,t:"fuel"}],
   ore:[[550,120],[800,-160],[760,-520],[800,360],[740,700],[1060,120],[1460,90]],pow:[[680,120,"magnet"],[860,700,"surge"]]},
@@ -128,7 +128,7 @@ const CHALLENGES=[
   pads:[{x1:100,x2:220,y:500,t:"home"}],ore:[[800,420],[830,420],[1000,200],[1030,200]],pow:[[600,250,"surge"]]},
  {name:"Drop Zone",g:30,hue:160,rooms:[[0,0,1400,300],[1000,880,500,250]],tubes:[[1200,280,1200,900,40]],
   pads:[{x1:100,x2:200,y:300,t:"start"},{x1:1150,x2:1300,y:1130,t:"home"}],ore:[[300,200],[600,150],[900,220]]},
- {name:"Raider Alley",g:15,hue:0,aliens:true,rooms:[[0,0,2400,600]],tubes:[],
+ {name:"Pillar Alley",g:15,hue:0,rooms:[[0,0,2400,600]],tubes:[],
   pads:[{x1:100,x2:220,y:600,t:"home"}],ore:[[2200,200],[2250,450],[1500,500]],rockDefs:[[600,300,90,0],[1200,250,110,0],[1800,350,90,0]],pow:[[1200,500,"shield"],[2000,150,"surge"]]},
  {name:"Asteroid Belt",g:0,hue:240,hooked:true,rooms:[[0,0,300,250],[300,-600,2000,1400]],tubes:[],
   pads:[{x1:100,x2:200,y:250,t:"start"},{x1:2100,x2:2220,y:800,t:"home"}],ore:[[205,230]],
@@ -138,7 +138,7 @@ const CHALLENGES=[
   pads:[{x1:100,x2:200,y:220,t:"start"},{x1:1620,x2:1740,y:800,t:"home"}],ore:[[205,200]],pow:[[700,350,"surge"]]},
  {name:"Ice Shelf",g:25,hue:200,rooms:[[0,0,600,400,"ice"],[600,200,900,200,"mud"],[1500,0,500,400,"ice"]],tubes:[],
   pads:[{x1:1800,x2:1900,y:400,t:"home"}],ore:[[200,300],[350,150],[1000,300]],pow:[[1050,250,"surge"]]},
- {name:"Gauntlet",g:35,hue:340,aliens:true,hooked:true,rooms:[[0,0,300,250],[1450,-300,400,350]],
+ {name:"Gauntlet",g:35,hue:340,hooked:true,rooms:[[0,0,300,250],[1450,-300,400,350]],
   tubes:[[250,125,700,-150,60],[700,-150,1100,250,60],[1100,250,1500,-100,60]],
   pads:[{x1:100,x2:200,y:250,t:"start"},{x1:1580,x2:1700,y:50,t:"home"}],ore:[[205,230]],rockDefs:[[1720,-200,50,.6]],pow:[[700,-150,"surge"],[1100,250,"shield"]]},
  {name:"Skate Park",g:25,hue:30,rooms:[[0,0,2600,700,"boost"]],tubes:[],
@@ -148,7 +148,7 @@ const CHALLENGES=[
   pads:[{x1:330,x2:430,y:520,t:"start"},{x1:1500,x2:1620,y:520,t:"home"}],pile:[60,520],ore:[]},
  {name:"Rush Medium",run:"rush",board:"ore-hauler-rush-medium",g:30,hue:40,rooms:[[0,0,1900,620,"ice"]],tubes:[],
   pads:[{x1:330,x2:430,y:620,t:"start"},{x1:1700,x2:1820,y:620,t:"home"}],pile:[60,620],ore:[],rockDefs:[[800,420,110,0],[1150,170,110,0],[1450,450,90,0]]},
- {name:"Rush Hard",run:"rush",aliens:true,board:"ore-hauler-rush-hard",g:30,hue:330,rooms:[[0,0,620,520],[1500,-300,620,820]],
+ {name:"Rush Hard",run:"rush",board:"ore-hauler-rush-hard",g:30,hue:330,rooms:[[0,0,620,520],[1500,-300,620,820]],
   tubes:[[600,260,900,90,70],[900,90,1200,360,70],[1200,360,1520,220,70]],
   pads:[{x1:330,x2:430,y:520,t:"start"},{x1:1760,x2:1880,y:520,t:"home"}],pile:[50,520],ore:[],rockDefs:[[1810,80,65,.35],[1650,-150,50,-.5]]},
  {name:"Dodge Run",run:"dodge",board:"ore-hauler-dodge",noDeliver:true,g:20,hue:280,rooms:[[0,0,3200,700,"mud"]],tubes:[],
@@ -562,7 +562,7 @@ function podStep(h,fixed){
  return false;
 }
 function dropChain(){if(!chain.length)return;for(const o of chain){o.loose=true;o.noHook=time+1.5;loose.push(o);}chain=[];beep([600,300],.06,"square",.05);toast("Line released");}
-function aliensOn(){return mode!=="career"&&!!L.aliens;}
+function aliensOn(){return mode==="career"&&ship.y<-3500;}
 function alienMove(A,ux,uy,d){const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;
  for(const off of [0,.45,-.45,.9,-.9,1.4,-1.4]){const c=Math.cos(off),s=Math.sin(off),vx=ux*c-uy*s,vy=ux*s+uy*c,nx=A.x+vx*d,ny=A.y+vy*d;if(clear(nx,ny,24)){A.x=nx;A.y=ny;return true;}}return false;}
 function warpFx(x,y){for(let q=0;q<26;q++){const a=Math.random()*6.283,v=40+Math.random()*140;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.6,max:.6,col:q%2?"#2bff9a":"#00e5ff"});}}
