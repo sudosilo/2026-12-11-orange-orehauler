@@ -99,7 +99,7 @@ const CHALLENGES=[
   pads:[{x1:110,x2:210,y:240,t:"home"}],ore:[[500,-54],[800,-300],[1100,-300],[1420,-290]],pow:[[760,-360,"surge"]]},
  {name:"Up and Over",g:30,hue:170,hooked:true,rooms:[[0,0,300,220],[1450,150,350,250]],
   tubes:[[250,100,600,100,55],[600,100,600,-500,55],[600,-500,1100,-500,55],[1100,-500,1100,300,55],[1100,300,1500,300,55]],
-  pads:[{x1:100,x2:200,y:220,t:"start"},{x1:1570,x2:1670,y:400,t:"home"}],ore:[[205,200]],pow:[[850,-500,"shield"]]},
+  pads:[{x1:100,x2:200,y:220,t:"start"},{x1:1570,x2:1670,y:400,t:"home"}],ore:[[205,200]],pow:[[600,-300,"surge"],[1100,-120,"surge"]]},
  {name:"The Well",g:45,hue:30,rooms:[[0,0,340,220],[380,640,420,220]],tubes:[[300,170,520,170,50],[520,170,520,700,55]],
   pads:[{x1:120,x2:220,y:220,t:"home"},{x1:640,x2:740,y:860,t:"fuel"}],ore:[[520,430],[450,760],[720,730]],pow:[[600,700,"overdrive"]]},
  {name:"Sawtooth",g:40,hue:20,hooked:true,rooms:[[0,0,300,220],[1750,-150,350,300]],
@@ -522,7 +522,7 @@ function tryHook(){
    toast(chain.length>ST.hitch?"OVERLOAD! Too heavy to fly far":"Pod hooked"+(ST.hitch>1?" "+chain.length+"/"+ST.hitch:""));return;}}
 }
 function tryPow(){
- for(let i=pows.length-1;i>=0;i--){const p=pows[i];if(Math.hypot(p.x-ship.x,p.y-ship.y)<30){
+ for(let i=pows.length-1;i>=0;i--){const p=pows[i];if(Math.hypot(p.x-ship.x,p.y-ship.y)<42||chain.some(o=>Math.hypot(p.x-o.x,p.y-o.y)<30)){
   pows.splice(i,1);fx[p.k]=POW[p.k].t;toast(POW[p.k].n+"!");beep([784,1047,1319,1568],.06,"triangle",.07);
   for(let k=0;k<30;k++){const a=Math.random()*6.28,v=60+Math.random()*160;particles.push({x:p.x,y:p.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.8,max:.8,col:k%2?POW[p.k].c:"#ffffff"});}}}
 }
