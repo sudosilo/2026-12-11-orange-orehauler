@@ -16,10 +16,13 @@ canvas#c{display:block;width:100vw;height:100vh;touch-action:none}
 #fx span{padding:1px 6px;border-radius:6px;border:1px solid currentColor;box-shadow:0 0 6px currentColor}
 #side{position:fixed;right:10px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:2}
 #side button{width:46px;height:46px;border-radius:10px;border:1px solid #00c8ff;background:rgba(10,8,24,.85);font:inherit;font-size:20px;color:#bff6ff;box-shadow:0 0 10px rgba(0,200,255,.4)}
-#hangarBtn{position:fixed;left:10px;bottom:16px;z-index:2;display:none;padding:13px 18px;border-radius:10px;border:1px solid #2bff9a;background:rgba(10,8,24,.88);font:inherit;font-size:14px;letter-spacing:2px;color:#c8ffe4;box-shadow:0 0 12px rgba(43,255,154,.45)}
+#hangarBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:110px;z-index:2;display:none;padding:13px 18px;border-radius:10px;border:1px solid #2bff9a;background:rgba(10,8,24,.88);font:inherit;font-size:14px;letter-spacing:2px;color:#c8ffe4;box-shadow:0 0 12px rgba(43,255,154,.45)}
 #rcsBtn{position:fixed;right:70px;bottom:16px;z-index:2;display:none;width:84px;height:84px;border-radius:50%;border:1px solid #ffd400;background:rgba(10,8,24,.75);font:inherit;font-size:13px;letter-spacing:1px;color:#fff3b0;box-shadow:0 0 14px rgba(255,212,0,.45);touch-action:none}
 #rcsBtn.on{background:rgba(255,212,0,.25)}
-#mini{position:fixed;left:10px;bottom:16px;width:132px;height:99px;border:1px solid #7a5cff;border-radius:8px;background:rgba(6,4,15,.85);z-index:2;display:none;pointer-events:none}
+#pad{position:fixed;left:10px;bottom:16px;z-index:2;display:none;gap:12px}
+#pad button{width:76px;height:76px;border-radius:50%;border:1px solid #ff2bd6;background:rgba(10,8,24,.75);font:inherit;font-size:30px;color:#ffc8f2;box-shadow:0 0 12px rgba(255,43,214,.45);touch-action:none}
+#pad button.on{background:rgba(255,43,214,.3)}
+#mini{position:fixed;right:10px;top:96px;width:132px;height:99px;border:1px solid #7a5cff;border-radius:8px;background:rgba(6,4,15,.85);z-index:2;display:none;pointer-events:none}
 #msg{position:fixed;left:0;right:0;top:92px;text-align:center;font-size:15px;color:#e8e4ff;text-shadow:0 0 8px #ff2bd6,0 0 14px #7a5cff;pointer-events:none;opacity:0;transition:opacity .3s;z-index:2}
 .ov{position:fixed;inset:0;display:none;align-items:flex-start;justify-content:center;background:rgba(3,2,8,.86);z-index:5;overflow-y:auto}
 .card{background:#0b0918;border:1px solid #ff2bd6;border-radius:16px;box-shadow:0 0 28px rgba(255,43,214,.35),0 0 60px rgba(0,229,255,.2);padding:18px;max-width:400px;width:88%;text-align:center;margin:24px 0}
@@ -51,13 +54,15 @@ hr{border:0;border-top:1px solid #2a2150;margin:14px 0 4px}
 <canvas id="mini" width="264" height="198"></canvas>
 <button id="hangarBtn">HANGAR</button>
 <button id="rcsBtn">RCS</button>
+<div id="pad"><button id="rotL">&#8634;</button><button id="rotR">&#8635;</button></div>
 <div id="side"><button id="zin">+</button><button id="zout">-</button><button id="menuBtn">&#9776;</button></div>
 
 <div class="ov" id="menu"><div class="card">
 <h1>ORE HAULER</h1>
-<p>One button. The ship spins on its own. Hold to stop the spin and fire the engine the way you point.</p>
+<p>Rotate with the two round buttons, bottom left. Hold anywhere else on the screen to fire the engine the way the nose points.</p>
 <p>Fly near an ore pod to hook it. Do not smash it into the rock. Swing it into the green beam at home to deliver. Land slow and upright on a lit pad. Touch anything else and you crash. Fuel only refills on pads.</p>
 <p>Grab the shiny gems for short power boosts.</p>
+<button class="btn" id="ctrlBtn" style="width:100%;margin-bottom:6px"></button>
 <button class="btn big" id="careerBtn">CAREER<small id="careerSub"></small></button>
 <h3>CHALLENGES</h3>
 <div class="grid" id="levels"></div>
@@ -152,12 +157,13 @@ let dpr=1,W=0,H=0,zoomMul=1,scale=1;
 let mode="challenge", L, li=0, ship, cam, ore=[], chain=[], pows=[], fx={}, deposited=0, fuel=100, ST, PL, GEO, shipK=0, shipUp=0, padOn=null;
 let state="menu", particles=[], tris=[], dust=[], spawns=[], mmImg=null, mmB=null;
 let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0, spawnT=0, powT=0, thr=0, lowWarn=0;
-const pointers=new Set(); let keyThrust=false, rcsOn=false, keyRcs=false;
+const pointers=new Set(); let keyThrust=false, rcsOn=false, keyRcs=false, rotL=false, rotR=false, keyL=false, keyR=false;
 const thrusting=()=>pointers.size>0||keyThrust;
 
 let save={unlocked:1,best:{},career:{bank:0,ship:0,up:[0,0,0,0],seen:1,total:0,pilot:0,pup:[0,0,0,0],out:{skids:false,rcs:false}}};
 try{const s=JSON.parse(localStorage.getItem("orehauler_v2"));if(s&&s.career)save=s;}catch(e){}
 const C0=save.career;if(!C0.pup)C0.pup=[0,0,0,0];if(C0.pilot===undefined)C0.pilot=0;if(!C0.out)C0.out={skids:false,rcs:false};
+if(!save.ctrl)save.ctrl="pad";
 function store(){try{localStorage.setItem("orehauler_v2",JSON.stringify(save));}catch(e){}}
 const rcsing=()=>(rcsOn||keyRcs)&&mode==="career"&&save.career.out.rcs;
 
@@ -410,7 +416,9 @@ function update(dt){
   for(let k=0;k<N&&state==="fly";k++){
    const prev=[ship.x,ship.y];
    const lock=beamLock(),firing=thr>.02;
-   if(!want){if(lock)ship.a-=norm(ship.a)*Math.min(1,7*h);else ship.a+=spin*h;}
+   if(save.ctrl==="spin"){if(!want){if(lock)ship.a-=norm(ship.a)*Math.min(1,7*h);else ship.a+=spin*h;}}
+   else{const L1=rotL||keyL,R1=rotR||keyR;
+    if(L1&&!R1)ship.a-=spin*h;else if(R1&&!L1)ship.a+=spin*h;else if(lock&&!want)ship.a-=norm(ship.a)*Math.min(1,4*h);}
    if(firing){ship.vx+=Math.sin(ship.a)*acc*thr*h;ship.vy-=Math.cos(ship.a)*acc*thr*h;fuel=Math.max(0,fuel-burn*thr*h);
     if(Math.random()<.9*thr){const c=Math.cos(ship.a),s=Math.sin(ship.a),tl=11*GEO.sy,tx=ship.x-tl*s,ty=ship.y+tl*c,v=130+Math.random()*80,sp=(Math.random()-.5)*60;
      particles.push({x:tx,y:ty,vx:ship.vx-Math.sin(ship.a)*v+c*sp,vy:ship.vy+Math.cos(ship.a)*v+s*sp,life:.45,max:.45,col:fx.overdrive?(Math.random()<.5?"#ff5a2b":"#ffd400"):LASER[(Math.random()*3)|0]});}}
@@ -440,6 +448,7 @@ function update(dt){
  const atHome=mode==="career"&&state==="landed"&&padOn===homePad();
  $("hangarBtn").style.display=atHome?"block":"none";$("mini").style.display=mode==="career"&&!atHome?"block":"none";
  $("rcsBtn").style.display=mode==="career"&&save.career.out.rcs&&(state==="fly"||state==="landed")?"block":"none";
+ $("pad").style.display=save.ctrl==="pad"&&(state==="fly"||state==="landed")?"flex":"none";
 }
 
 /* drawing */
@@ -642,7 +651,8 @@ function buildMenu(){
 }
 const rb=$("rcsBtn");
 function rcsOff(){rcsOn=false;rb.classList.remove("on");}
-function openMenu(){pointers.clear();keyThrust=false;rcsOff();buildMenu();$("result").style.display="none";$("hangar").style.display="none";$("menu").style.display="flex";state="menu";
+function ctrlLabel(){$("ctrlBtn").innerHTML="Controls: "+(save.ctrl==="pad"?"Rotate buttons + hold to thrust":"One button auto spin")+"<small>tap to switch</small>";}
+function openMenu(){ctrlLabel();$("pad").style.display="none";pointers.clear();keyThrust=false;rcsOff();buildMenu();$("result").style.display="none";$("hangar").style.display="none";$("menu").style.display="flex";state="menu";
  $("mini").style.display="none";$("rcsBtn").style.display="none";$("hangarBtn").style.display="none";}
 
 cv.addEventListener("pointerdown",e=>{e.preventDefault();initAudio();pointers.add(e.pointerId);});
@@ -650,11 +660,20 @@ window.addEventListener("pointerup",e=>{pointers.delete(e.pointerId);});
 window.addEventListener("pointercancel",e=>{pointers.delete(e.pointerId);});
 rb.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();initAudio();rcsOn=true;rb.classList.add("on");try{rb.setPointerCapture(e.pointerId);}catch(x){}});
 rb.addEventListener("pointerup",rcsOff);rb.addEventListener("pointercancel",rcsOff);rb.addEventListener("lostpointercapture",rcsOff);
+function holdBtn(id,set){const el=$(id);
+ el.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();initAudio();set(true);el.classList.add("on");try{el.setPointerCapture(e.pointerId);}catch(x){}});
+ const off=()=>{set(false);el.classList.remove("on");};
+ el.addEventListener("pointerup",off);el.addEventListener("pointercancel",off);el.addEventListener("lostpointercapture",off);el.addEventListener("contextmenu",e=>e.preventDefault());}
+holdBtn("rotL",v=>rotL=v);holdBtn("rotR",v=>rotR=v);
+$("ctrlBtn").onclick=()=>{save.ctrl=save.ctrl==="pad"?"spin":"pad";store();ctrlLabel();};
 cv.addEventListener("contextmenu",e=>e.preventDefault());
 window.addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){e.preventDefault();initAudio();keyThrust=true;}
- if(e.code==="ArrowRight"||e.code==="KeyD"||e.code==="ShiftLeft")keyRcs=true;if(e.code==="Escape")openMenu();});
-window.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")keyThrust=false;if(e.code==="ArrowRight"||e.code==="KeyD"||e.code==="ShiftLeft")keyRcs=false;});
-document.addEventListener("visibilitychange",()=>{pointers.clear();keyThrust=false;keyRcs=false;rcsOff();});
+ if(e.code==="ArrowLeft"||e.code==="KeyA")keyL=true;if(e.code==="ArrowRight"||e.code==="KeyD")keyR=true;
+ if(e.code==="ShiftLeft"||e.code==="KeyE")keyRcs=true;if(e.code==="Escape")openMenu();});
+window.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")keyThrust=false;
+ if(e.code==="ArrowLeft"||e.code==="KeyA")keyL=false;if(e.code==="ArrowRight"||e.code==="KeyD")keyR=false;
+ if(e.code==="ShiftLeft"||e.code==="KeyE")keyRcs=false;});
+document.addEventListener("visibilitychange",()=>{pointers.clear();keyThrust=false;keyRcs=false;keyL=keyR=rotL=rotR=false;rcsOff();});
 $("zin").onclick=()=>{zoomMul=Math.min(3,zoomMul*1.2);resize();};
 $("zout").onclick=()=>{zoomMul=Math.max(.3,zoomMul/1.2);resize();};
 $("menuBtn").onclick=openMenu;$("rMenu").onclick=openMenu;
