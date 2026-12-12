@@ -751,7 +751,8 @@ function update(dt){
   if(lastRun){$("rTitle").textContent=L.name+" Complete";$("rText").textContent=lastRun.text;$("rMain").textContent="Run Again";setTimeout(()=>{const t=$("rTag");if(t)try{t.focus();}catch(e){}},60);}
   else{$("rBoard").innerHTML="";$("rText").textContent=CHALLENGES[li].name+" done in "+elapsed.toFixed(1)+"s. Best "+save.best[li].toFixed(1)+"s.";
   $("rMain").textContent=CHALLENGES[li+1]&&!CHALLENGES[li+1].run?"Next":"Play Again";}$("result").style.display="flex";}}
- const f=1-Math.exp(-4*dt);cam.x+=(ship.x-cam.x)*f;cam.y+=(ship.y-cam.y)*f;
+ const sp=Math.hypot(ship.vx,ship.vy),f=1-Math.exp(-(4+sp/40)*dt);cam.x+=(ship.x-cam.x)*f;cam.y+=(ship.y-cam.y)*f;
+ const mx=W*.28/scale,my=H*.25/scale;cam.x=Math.max(ship.x-mx,Math.min(ship.x+mx,cam.x));cam.y=Math.max(ship.y-my,Math.min(ship.y+my,cam.y));
  if(AC&&thrGain)thrGain.gain.setTargetAtTime(state==="fly"&&thr>.02?.16*thr:0,AC.currentTime,.03);
  const atHome=mode==="career"&&state==="landed"&&padOn===homePad();
  $("hangarBtn").style.display=atHome?"block":"none";$("mini").style.display=mode==="career"&&!atHome?"block":"none";
