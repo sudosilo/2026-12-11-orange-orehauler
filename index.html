@@ -43,9 +43,13 @@ p{font-size:12.5px;line-height:1.5;margin:7px 0;color:#d6d0f5}
 .pips span.f{background:#ff2bd6;border-color:#ff2bd6;box-shadow:0 0 6px #ff2bd6}
 .pips.pl span.f{background:#00e5ff;border-color:#00e5ff;box-shadow:0 0 6px #00e5ff}
 .stat{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px;text-align:left;margin:8px auto;max-width:300px;color:#d6d0f5}
+#tagIn{width:70px;padding:8px;border-radius:8px;border:1px solid #00e5ff;background:#120e24;color:#bff6ff;font:inherit;font-size:16px;text-align:center;text-transform:uppercase;letter-spacing:3px}
+.brd{font-size:12px;text-align:left;max-width:240px;margin:6px auto;color:#d6d0f5}
+.brd div{display:flex;justify-content:space-between;padding:2px 0;border-bottom:1px solid #1d1740}
 hr{border:0;border-top:1px solid #2a2150;margin:14px 0 4px}
 </style>
 <script src="https://2026-10-30-orange-scores.vercel.app/visit.js" defer></script>
+<script src="https://2026-10-30-orange-scores.vercel.app/sdk.js" defer></script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -62,7 +66,10 @@ hr{border:0;border-top:1px solid #2a2150;margin:14px 0 4px}
 <p>Rotate with the two round buttons, bottom left. Hold anywhere else on the screen to fire the engine the way the nose points.</p>
 <p>Fly near an ore pod to hook it. Do not smash it into the rock. Swing it into the green beam at home to deliver. Land slow and upright on a lit pad. Touch anything else and you crash. Fuel only refills on pads.</p>
 <p>Grab the shiny gems for short power boosts.</p>
+<p>Score tag <input id="tagIn" maxlength="3" placeholder="TAG"></p>
 <button class="btn big" id="careerBtn">CAREER<small id="careerSub"></small></button>
+<h3>SCORED RUNS</h3>
+<div class="grid" id="runs"></div>
 <h3>CHALLENGES</h3>
 <div class="grid" id="levels"></div>
 </div></div>
@@ -70,6 +77,7 @@ hr{border:0;border-top:1px solid #2a2150;margin:14px 0 4px}
 <div class="ov" id="result"><div class="card">
 <h2 id="rTitle"></h2>
 <p id="rText"></p>
+<div id="rBoard" class="brd"></div>
 <p style="font-size:11px;color:#9d93c9">Press Enter</p>
 <div class="row"><button class="btn" id="rMain"></button><button class="btn" id="rMenu">Menu</button></div>
 </div></div>
@@ -107,7 +115,16 @@ const CHALLENGES=[
  {name:"Lattice",g:20,hue:260,rooms:[[0,0,320,240],[650,-650,300,280],[650,560,300,260],[1260,0,320,240]],
   tubes:[[300,120,800,120,50],[800,120,800,-400,50],[800,120,800,600,50],[800,120,1300,120,50]],
   pads:[{x1:110,x2:210,y:240,t:"home"},{x1:1380,x2:1480,y:240,t:"fuel"},{x1:760,x2:860,y:820,t:"fuel"}],
-  ore:[[550,120],[800,-160],[760,-520],[800,360],[740,700],[1060,120],[1460,90]],pow:[[680,120,"magnet"],[860,700,"surge"]]}
+  ore:[[550,120],[800,-160],[760,-520],[800,360],[740,700],[1060,120],[1460,90]],pow:[[680,120,"magnet"],[860,700,"surge"]]},
+ {name:"Rush Easy",run:"rush",board:"ore-hauler-rush-easy",g:30,hue:200,rooms:[[0,0,1700,520]],tubes:[],
+  pads:[{x1:330,x2:430,y:520,t:"start"},{x1:1500,x2:1620,y:520,t:"home"}],pile:[60,520],ore:[]},
+ {name:"Rush Medium",run:"rush",board:"ore-hauler-rush-medium",g:30,hue:40,rooms:[[0,0,1900,620]],tubes:[],
+  pads:[{x1:330,x2:430,y:620,t:"start"},{x1:1700,x2:1820,y:620,t:"home"}],pile:[60,620],ore:[],rockDefs:[[800,420,110,0],[1150,170,110,0],[1450,450,90,0]]},
+ {name:"Rush Hard",run:"rush",board:"ore-hauler-rush-hard",g:30,hue:330,rooms:[[0,0,620,520],[1500,-300,620,820]],
+  tubes:[[600,260,900,90,70],[900,90,1200,360,70],[1200,360,1520,220,70]],
+  pads:[{x1:330,x2:430,y:520,t:"start"},{x1:1760,x2:1880,y:520,t:"home"}],pile:[50,520],ore:[],rockDefs:[[1810,80,65,.35],[1650,-150,50,-.5]]},
+ {name:"Dodge Run",run:"dodge",board:"ore-hauler-dodge",noDeliver:true,g:20,hue:280,rooms:[[0,0,3200,700]],tubes:[],
+  pads:[{x1:100,x2:200,y:700,t:"start"},{x1:2950,x2:3070,y:700,t:"home"}],scatter:34,ore:[],rockDefs:[[1200,380,90,0],[2050,260,100,.2]]}
 ];
 const CAREER={name:"Frontier",g:22,hue:250,
  rooms:[[-600,-300,1200,500],[-4500,-8000,9000,7400],[1450,-250,700,600],[2850,300,600,500],[2900,1450,700,400],
@@ -156,13 +173,13 @@ const mini=$("mini"), mctx=mini.getContext("2d");
 let dpr=1,W=0,H=0,zoomMul=1,scale=1;
 let loose=[], mode="challenge", L, li=0, ship, cam, ore=[], chain=[], pows=[], fx={}, deposited=0, fuel=100, ST, PL, GEO, shipK=0, shipUp=0, padOn=null;
 let state="menu", particles=[], tris=[], dust=[], spawns=[], mmImg=null, mmB=null;
-let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0, spawnT=0, powT=0, thr=0, lowWarn=0, liftT=0, liftPad=null, rockGrace=0, perch=null;
+let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0, spawnT=0, powT=0, thr=0, lowWarn=0, liftT=0, liftPad=null, rockGrace=0, perch=null, runStarted=false, hooks=0, lastRun=null;
 const pointers=new Set(); let keyThrust=false, rcsOn=false, keyRcs=false, rotL=false, rotR=false, keyL=false, keyR=false;
 const thrusting=()=>pointers.size>0||keyThrust;
 
 let save={unlocked:1,best:{},career:{bank:0,ship:0,up:[0,0,0,0],seen:1,total:0,pilot:0,pup:[0,0,0,0],out:{skids:false,rcs:false}}};
 try{const s=JSON.parse(localStorage.getItem("orehauler_v2"));if(s&&s.career)save=s;}catch(e){}
-const C0=save.career;if(!C0.pup)C0.pup=[0,0,0,0];if(C0.pilot===undefined)C0.pilot=0;if(!C0.out)C0.out={skids:false,rcs:false};
+const C0=save.career;if(!C0.pup)C0.pup=[0,0,0,0];if(C0.pilot===undefined)C0.pilot=0;if(!C0.out)C0.out={skids:false,rcs:false};if(C0.earned===undefined)C0.earned=C0.bank;if(!C0.playMs)C0.playMs=0;if(!C0.posted)C0.posted=0;if(!save.runBest)save.runBest={};
 function store(){try{localStorage.setItem("orehauler_v2",JSON.stringify(save));}catch(e){}}
 const rcsing=()=>(rcsOn||keyRcs)&&mode==="career"&&save.career.out.rcs;
 
@@ -207,6 +224,8 @@ function buildWorld(seed){
  dust=[];const want=Math.min(3200,Math.max(400,(b.x1-b.x0)*(b.y1-b.y0)/16000));
  for(let i=0;i<want*12&&dust.length<want;i++){const x=b.x0+R()*(b.x1-b.x0),y=b.y0+R()*(b.y1-b.y0);if(inside(x,y))dust.push({x,y,s:.6+R()*1.8,h:L.hue+(R()-.5)*160,p:R()*6});}
 }
+function mkRock(d,seed){const R=rng(seed+99),n=9,base=[],cols=[];for(let k=0;k<n;k++){const a=k/n*6.283+(R()-.5)*.3;base.push([d[2]*(.82+R()*.22),a]);cols.push("hsl("+(L.hue+(R()-.5)*70).toFixed(0)+","+(30+R()*30).toFixed(0)+"%,"+(9+R()*12).toFixed(0)+"%)");}
+ const rb=d[2]*1.1,rk={cx:d[0],cy:d[1],r:rb,r2:rb*rb,base,rot:0,w:d[3],pts:[],cols};rockPts(rk);return rk;}
 function rockPts(r){r.pts=r.base.map(b=>[r.cx+Math.cos(b[1]+r.rot)*b[0],r.cy+Math.sin(b[1]+r.rot)*b[0]]);}
 function makeRocks(){
  const R=rng(4242);L.rocks=[];
@@ -250,9 +269,12 @@ function resetRun(){
  $("result").style.display="none";$("menu").style.display="none";$("hangar").style.display="none";
 }
 function loadChallenge(i){
- mode="challenge";li=i;L=CHALLENGES[i];L.rocks=[];shipK=0;shipUp=0;ST=statsFor(0,0);GEO=geoFor(0,0);PL=pilotFor(save.career.pilot,0);
- deposited=0;elapsed=0;loose=[];
- ore=L.ore.map(o=>({x:o[0],y:o[1],vx:0,vy:0,v:1,got:false}));
+ mode="challenge";li=i;L=CHALLENGES[i];L.rocks=(L.rockDefs||[]).map((d,k)=>mkRock(d,i*31+k));runStarted=false;hooks=0;shipK=0;shipUp=0;ST=statsFor(0,0);GEO=geoFor(0,0);PL=pilotFor(save.career.pilot,0);
+ deposited=0;elapsed=0;loose=[];lastRun=null;
+ let src=L.ore;
+ if(L.pile){src=[];const[px,fl]=L.pile;for(let rw=0;rw<4;rw++)for(let c=0;c<4-rw;c++)src.push([px+18+rw*16+c*32,fl-16-rw*28]);}
+ if(L.scatter){src=[];const R=rng(5150);for(let k=0;k<2000&&src.length<L.scatter;k++){const x=420+R()*2400,y=70+R()*560;if(clear(x,y,22)&&!src.some(q=>Math.hypot(q[0]-x,q[1]-y)<110))src.push([x,y]);}}
+ ore=src.map(o=>({x:o[0],y:o[1],vx:0,vy:0,v:1,got:false}));
  pows=(L.pow||[]).map(p=>({x:p[0],y:p[1],k:p[2],born:-9}));
  buildWorld(i*977+13);resetRun();
  if(L.hooked){chain=[ore[0]];toast("Pod already hooked. Haul it to the finish");}else toast("Hold to launch");
@@ -297,6 +319,9 @@ function land(pad,side){
  if(side){ship.a=side*Math.PI/2;ship.y=pad.y-12*GEO.sx;}else{ship.a=0;ship.y=pad.y-FOOT*GEO.sy;}
  if(pad.t==="home"){
   beep([520,780],.08,"triangle");
+  if(L.run==="dodge"){finishRun();return;}
+  if(L.run==="rush")return;
+  if(mode==="career")postCareer();
   if(mode==="career")toast((side?"Side landing! ":"")+"Home. Refueling. Hangar open");
   else{
    toast(deposited>=ore.length?"Haul complete":"Home. Refueling");
@@ -305,6 +330,30 @@ function land(pad,side){
     save.unlocked=Math.max(save.unlocked,Math.min(CHALLENGES.length,li+2));store();}
   }
  }else{toast((side?"Side landing! ":"")+(pad.t==="start"?"Start pad. Refueling":"Fuel station. Refueling"));beep([440,660],.08,"triangle");}
+}
+const fmtT=t=>{const m=Math.floor(t/60),s=(t%60).toFixed(1);return m+":"+(s<10?"0":"")+s;};
+function finishRun(){
+ state="won";wonT=0;resultShown=false;const tenths=Math.round(elapsed*10);let score,text;
+ if(L.run==="rush"){score=deposited*100000+Math.max(0,99999-tenths);text=deposited+" ore hauled in "+fmtT(elapsed)+".";}
+ else{const pen=hooks*50;score=Math.max(1,99999-tenths-pen);text="Finished in "+fmtT(elapsed)+(hooks?" plus "+hooks*5+"s for "+hooks+" pods snagged":" with zero pods snagged")+". Score time "+fmtT((99999-score)/10)+".";}
+ const prev=save.runBest[L.board]||0;if(score>prev){save.runBest[L.board]=score;text+=" New personal best!";}store();
+ lastRun={text};$("rBoard").innerHTML="";
+ postScore(L.board,score,Math.max(1000,Math.round(elapsed*1000)));
+}
+function boardRows(game){if(!window.Scores)return;Scores.board(game,5).then(b=>{if(!b||!b.ok||!b.entries)return;const box=$("rBoard");
+ const rows=b.entries.map((e,i)=>{const d=document.createElement("div");const a=document.createElement("span");a.textContent=(i+1)+". "+e.tag;const c=document.createElement("span");
+  c.textContent=game==="ore-hauler-career"?e.score+" ore":game==="ore-hauler-dodge"?fmtT((99999-e.score%100000)/10):Math.floor(e.score/100000)+" ore "+fmtT((99999-e.score%100000)/10);d.append(a,c);return d;});
+ const h=document.createElement("p");h.textContent="Top scores";box.append(h,...rows);});}
+function postScore(game,score,ms){
+ const box=$("rBoard");
+ if(!window.Scores){box.textContent="Score service unreachable right now.";return;}
+ if(!save.tag||!save.tag.trim()){box.textContent="Set your 3 letter tag in the menu to post scores.";boardRows(game);return;}
+ Scores.submit({game,tag:save.tag,score,duration:ms}).then(r=>{
+  const p=document.createElement("p");p.textContent=r&&r.ok?"Posted as "+save.tag+(r.rank?", rank #"+r.rank:""):"Score not posted ("+((r&&r.error)||"offline")+")";box.prepend(p);boardRows(game);});
+}
+function postCareer(){
+ const c=save.career;if(!window.Scores||!save.tag||!save.tag.trim()||c.earned<=c.posted||c.playMs<1000)return;
+ Scores.submit({game:"ore-hauler-career",tag:save.tag,score:c.earned,duration:Math.round(c.playMs)}).then(r=>{if(r&&r.ok){c.posted=c.earned;store();toast("Career score posted: "+c.earned+" ore"+(r.rank?", rank #"+r.rank:""));}});
 }
 function shieldSave(prev){
  if(!fx.shield)return false;
@@ -368,6 +417,20 @@ function checkHit(prev){
   else if(tilt>=PL.tilt)crash("Landed crooked and tipped over. Come down upright.",true);
   else crash("Hung off the edge of the pad and fell over.",true);
   return true;}
+ {const fo=[3,4].filter(i=>!inside(pts[i].x,pts[i].y)),others=[0,1,2].some(i=>!inside(pts[i].x,pts[i].y));
+  if(fo.length&&!others){let nx=0,ny=0;const fp=pts[fo[0]];
+   for(let k=0;k<16;k++){const a=k/16*6.283,qx=fp.x+Math.cos(a)*8,qy=fp.y+Math.sin(a)*8;if(inside(qx,qy)){nx+=Math.cos(a);ny+=Math.sin(a);}}
+   const nl=Math.hypot(nx,ny);
+   if(nl>0){nx/=nl;ny/=nl;
+    const dx=-Math.sin(ship.a),dy=Math.cos(ship.a),align=-(dx*nx+dy*ny),vn=ship.vx*nx+ship.vy*ny;
+    if(ny>-.6&&align>Math.cos(.62)&&-vn<ST.safe*2.6){
+     ship.x=prev[0]+nx*1.5;ship.y=prev[1]+ny*1.5;
+     if(vn<0){ship.vx-=nx*vn*1.3;ship.vy-=ny*vn*1.3;}
+     const tx=-ny,ty=nx,vt=ship.vx*tx+ship.vy*ty;ship.vx-=tx*vt*.08;ship.vy-=ty*vt*.08;
+     if(-vn>12){beep([140,90],.05,"triangle",.05);for(let q=0;q<6;q++)particles.push({x:fp.x,y:fp.y,vx:tx*vt*.3+(Math.random()-.5)*60,vy:ty*vt*.3+(Math.random()-.5)*60,life:.3,max:.3,col:"#ffd400"});}
+     return false;}
+    if(ny>-.6&&align>Math.cos(.62)){if(shieldSave(prev))return true;crash("Hit the wall too hard. The gear folded.",false);return true;}
+   }}}
  if(shieldSave(prev))return true;
  const noseIn=inside(pts[0].x,pts[0].y),feetOut=!inside(pts[3].x,pts[3].y)||!inside(pts[4].x,pts[4].y);
  if(feetOut&&noseIn&&tilt<.7&&sp<ST.safe+25){crash("Bare rock is no landing pad. Your rig fell over.",true);return true;}
@@ -378,9 +441,10 @@ function deliverChain(){
  const n=chain.length,val=chain.reduce((s,o)=>s+o.v,0);
  for(const o of chain){o.got=true;for(let i=0;i<14;i++){const a=Math.random()*6.28;particles.push({x:o.x,y:o.y,vx:Math.cos(a)*110,vy:Math.sin(a)*110,life:.6,max:.6,col:"#2bff9a"});}}
  beep([660,880,1320],.09,"triangle",.07);
- if(mode==="career"){ore=ore.filter(o=>!chain.includes(o));save.career.bank+=val;save.career.total+=n;store();toast("+"+val+" ore banked. Bank "+save.career.bank);}
- else{deposited+=n;toast(deposited>=ore.length?"All ore delivered. Land home":"Pod delivered "+deposited+"/"+ore.length);}
+ if(mode==="career"){ore=ore.filter(o=>!chain.includes(o));save.career.bank+=val;save.career.earned+=val;save.career.total+=n;store();toast("+"+val+" ore banked. Bank "+save.career.bank);}
+ else{deposited+=n;toast(L.run==="rush"?"Ore "+deposited+"/"+ore.length:deposited>=ore.length?"All ore delivered. Land home":"Pod delivered "+deposited+"/"+ore.length);}
  chain=[];
+ if(L.run==="rush"&&deposited>=ore.length)finishRun();
 }
 function podStep(h,fixed){
  const prev=chain.map(o=>[o.x,o.y]),g=L.g*(fx.grav?.3:1);
@@ -401,7 +465,7 @@ function podStep(h,fixed){
     chain=[];crash("Cargo pod smashed into the rock. Keep the swing under control.",false);return true;}
    o.x=prev[j][0];o.y=prev[j][1];o.vx*=-.2;o.vy*=-.2;}}
  const hp=homePad();
- if(chain.some(o=>o.x>hp.x1&&o.x<hp.x2&&o.y>hp.y-95&&o.y<hp.y))deliverChain();
+ if(!L.noDeliver&&chain.some(o=>o.x>hp.x1&&o.x<hp.x2&&o.y>hp.y-95&&o.y<hp.y))deliverChain();
  return false;
 }
 function looseStep(dt){
@@ -409,10 +473,10 @@ function looseStep(dt){
  const N=3,h=dt/N,g=L.g*(fx.grav?.3:1),hp=homePad();
  for(let k=0;k<N;k++)for(let i=loose.length-1;i>=0;i--){const o=loose[i],px=o.x,py=o.y;
   o.vy+=g*h;o.x+=o.vx*h;o.y+=o.vy*h;
-  if(o.x>hp.x1&&o.x<hp.x2&&o.y>hp.y-95&&o.y<hp.y){loose.splice(i,1);o.got=true;o.loose=false;
+  if(!L.noDeliver&&o.x>hp.x1&&o.x<hp.x2&&o.y>hp.y-95&&o.y<hp.y){loose.splice(i,1);o.got=true;o.loose=false;
    for(let q=0;q<14;q++){const a=Math.random()*6.28;particles.push({x:o.x,y:o.y,vx:Math.cos(a)*110,vy:Math.sin(a)*110,life:.6,max:.6,col:"#2bff9a"});}
    beep([660,880,1320],.09,"triangle",.07);
-   if(mode==="career"){ore=ore.filter(p=>p!==o);save.career.bank+=o.v;save.career.total++;store();toast("Delivered after the wreck! +"+o.v+" ore");}
+   if(mode==="career"){ore=ore.filter(p=>p!==o);save.career.bank+=o.v;save.career.earned+=o.v;save.career.total++;store();toast("Delivered after the wreck! +"+o.v+" ore");}
    else{deposited++;toast("Delivered after the wreck!");}
    continue;}
   if(podOut(o)){const sp=Math.hypot(o.vx,o.vy);
@@ -431,7 +495,7 @@ function tryHook(){
  for(const o of ore){if(o.got||chain.includes(o))continue;
   if(Math.hypot(o.x-ship.x,o.y-ship.y)<gr||Math.hypot(o.x-tail.x,o.y-tail.y)<gr){
    o.vx=ship.vx*.5;o.vy=ship.vy*.5;chain.push(o);beep([990,1480],.06,"square",.05);
-   o.loose=false;loose=loose.filter(q=>q!==o);
+   o.loose=false;loose=loose.filter(q=>q!==o);if(L.run==="dodge")hooks++;
    toast(chain.length>ST.hitch?"OVERLOAD! Too heavy to fly far":"Pod hooked"+(ST.hitch>1?" "+chain.length+"/"+ST.hitch:""));return;}}
 }
 function tryPow(){
@@ -450,12 +514,13 @@ function update(dt){
  const hasFuel=fuel>0||!!fx.surge,want=thrusting()&&hasFuel;
  thr=PL.spool>0?Math.max(0,Math.min(1,thr+(want?1:-1)*dt/PL.spool)):(want?1:0);
  if(!hasFuel)thr=0;
- if(state==="landed"||state==="fly"||state==="perched")elapsed+=dt;
+ if((state==="landed"||state==="fly"||state==="perched")&&(!L.run||runStarted))elapsed+=dt;
+ if(mode==="career"&&state!=="menu")save.career.playMs+=dt*1000;
  if(state==="landed"){
   if(padOn&&fuel<ST.fuel){fuel=Math.min(ST.fuel,fuel+REFUEL*dt);if(Math.random()<.3)particles.push({x:ship.x+(Math.random()-.5)*20,y:padOn.y-2,vx:0,vy:-40-Math.random()*40,life:.5,max:.5,col:"#ffd400"});}
   if(chain.length){const N=3;for(let k=0;k<N&&state==="landed";k++)podStep(dt/N,true);}
  }
- if(state==="landed"&&(want||(rcsing()&&hasFuel))){state="fly";liftT=.5;liftPad=padOn;padOn=null;ship.y-=2;if(Math.abs(norm(ship.a))>1)ship.vy-=30;}
+ if(state==="landed"&&(want||(rcsing()&&hasFuel))){state="fly";liftT=.5;liftPad=padOn;padOn=null;ship.y-=2;runStarted=true;if(Math.abs(norm(ship.a))>1)ship.vy-=30;}
  if(liftT>0)liftT-=dt;
  if(rockGrace>0)rockGrace-=dt;
  for(const rk of L.rocks){rk.rot+=rk.w*dt;rockPts(rk);}
@@ -496,11 +561,12 @@ function update(dt){
   crashT+=dt;
   if(crashTip&&!exploded){const target=tipDir*1.75;ship.a+=(target-norm(ship.a))*Math.min(1,5*dt);ship.y+=8*dt;if(crashT>.6)explode();}
   if(crashT>1.5&&!resultShown){resultShown=true;
-   $("rTitle").textContent="Wrecked";$("rMain").textContent=mode==="career"?"Relaunch":"Retry";$("result").style.display="flex";}
+   $("rBoard").innerHTML="";$("rTitle").textContent="Wrecked";$("rMain").textContent=mode==="career"?"Relaunch":"Retry";$("result").style.display="flex";}
  }
  if(state==="won"){wonT+=dt;if(wonT>.9&&!resultShown){resultShown=true;$("rTitle").textContent="Challenge Clear";
-  $("rText").textContent=CHALLENGES[li].name+" done in "+elapsed.toFixed(1)+"s. Best "+save.best[li].toFixed(1)+"s.";
-  $("rMain").textContent=li<CHALLENGES.length-1?"Next":"Play Again";$("result").style.display="flex";}}
+  if(lastRun){$("rTitle").textContent=L.name+" Complete";$("rText").textContent=lastRun.text;$("rMain").textContent="Run Again";}
+  else{$("rBoard").innerHTML="";$("rText").textContent=CHALLENGES[li].name+" done in "+elapsed.toFixed(1)+"s. Best "+save.best[li].toFixed(1)+"s.";
+  $("rMain").textContent=CHALLENGES[li+1]&&!CHALLENGES[li+1].run?"Next":"Play Again";}$("result").style.display="flex";}}
  const f=1-Math.exp(-4*dt);cam.x+=(ship.x-cam.x)*f;cam.y+=(ship.y-cam.y)*f;
  if(AC&&thrGain)thrGain.gain.setTargetAtTime(state==="fly"&&thr>.02?.16*thr:0,AC.currentTime,.03);
  const atHome=mode==="career"&&state==="landed"&&padOn===homePad();
@@ -650,6 +716,7 @@ let hudT=0;
 function hud(dt){
  hudT+=dt;if(hudT<.1)return;hudT=0;
  if(mode==="career"){$("lvl").textContent=PL.name+" in "+SHIPS[shipK].name+" "+shipUp+"/10";$("cargo").textContent="BANK "+save.career.bank+"  TOW "+chain.length+"/"+ST.hitch+(chain.length>ST.hitch?" OVERLOAD":"");$("cargo").style.color=chain.length>ST.hitch?"#ff2b6a":"";}
+ else if(L.run){$("lvl").textContent=L.name+" ("+PL.name+")";$("cargo").textContent="TIME "+fmtT(elapsed)+(L.run==="rush"?"  ORE "+deposited+"/"+ore.length:"  SNAGGED "+hooks)+(chain.length>ST.hitch?" OVERLOAD":"");$("cargo").style.color=chain.length>ST.hitch?"#ff2b6a":"";}
  else{$("lvl").textContent=(li+1)+". "+L.name+" ("+PL.name+")";$("cargo").textContent=(chain.length?"POD HOOKED, ":"")+deposited+"/"+ore.length+" home";}
  $("grav").textContent="G "+(L.g*(fx.grav?.3:1)/10).toFixed(1);
  $("fuel").style.width=Math.round(fuel/ST.fuel*100)+"%";$("fuelbar").className=fuel<ST.fuel*.2?"low":"";
@@ -703,7 +770,11 @@ window.addEventListener("resize",resize);
 function buildMenu(){
  const c=save.career;$("careerSub").textContent="Bank "+c.bank+" ore | Progress "+(c.up.reduce((a,b)=>a+b,0)+c.pup.reduce((a,b)=>a+b,0))+"/60";
  const g=$("levels");g.innerHTML="";
- CHALLENGES.forEach((lv,i)=>{const b=document.createElement("button");const open=i<save.unlocked;b.className="btn"+(open?"":" lock");
+ const rg=$("runs");rg.innerHTML="";$("tagIn").value=save.tag||"";
+ CHALLENGES.forEach((lv,i)=>{if(!lv.run)return;const b=document.createElement("button");b.className="btn";const pb=save.runBest[lv.board];
+  b.innerHTML=lv.name+"<small>"+(pb?"Best "+(lv.run==="rush"?Math.floor(pb/100000)+" ore "+fmtT((99999-pb%100000)/10):fmtT((99999-pb)/10)):lv.run==="rush"?"Haul 10 ore, fastest wins":"Reach the far pad, touch nothing")+"</small>";
+  b.onclick=()=>{initAudio();loadChallenge(i);};rg.appendChild(b);});
+ CHALLENGES.forEach((lv,i)=>{if(lv.run)return;const b=document.createElement("button");const open=i<save.unlocked;b.className="btn"+(open?"":" lock");
   b.innerHTML=(i+1)+". "+lv.name+"<small>G "+(lv.g/10).toFixed(1)+(save.best[i]?" | "+save.best[i].toFixed(1)+"s":"")+"</small>";
   b.onclick=()=>{if(!open)return;initAudio();loadChallenge(i);};g.appendChild(b);});
 }
@@ -723,7 +794,7 @@ function holdBtn(id,set){const el=$(id);
  el.addEventListener("pointerup",off);el.addEventListener("pointercancel",off);el.addEventListener("lostpointercapture",off);el.addEventListener("contextmenu",e=>e.preventDefault());}
 holdBtn("rotL",v=>rotL=v);holdBtn("rotR",v=>rotR=v);
 cv.addEventListener("contextmenu",e=>e.preventDefault());
-window.addEventListener("keydown",e=>{if((e.code==="Enter"||e.code==="NumpadEnter")&&$("result").style.display==="flex"){e.preventDefault();$("rMain").click();return;}if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){e.preventDefault();initAudio();keyThrust=true;}
+window.addEventListener("keydown",e=>{if(e.target&&e.target.tagName==="INPUT")return;if((e.code==="Enter"||e.code==="NumpadEnter")&&$("result").style.display==="flex"){e.preventDefault();$("rMain").click();return;}if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){e.preventDefault();initAudio();keyThrust=true;}
  if(e.code==="ArrowLeft"||e.code==="KeyA")keyL=true;if(e.code==="ArrowRight"||e.code==="KeyD")keyR=true;
  if(e.code==="ShiftLeft"||e.code==="KeyE")keyRcs=true;if(e.code==="Escape")openMenu();});
 window.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")keyThrust=false;
@@ -734,10 +805,11 @@ $("zin").onclick=()=>{zoomMul=Math.min(3,zoomMul*1.2);resize();};
 $("zout").onclick=()=>{zoomMul=Math.max(.3,zoomMul/1.2);resize();};
 $("menuBtn").onclick=openMenu;$("rMenu").onclick=openMenu;
 $("hangarBtn").onclick=openHangar;
+$("tagIn").addEventListener("input",e=>{save.tag=e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g,"").slice(0,3);e.target.value=save.tag;store();});
 $("careerBtn").onclick=()=>{initAudio();loadCareer();};
 $("rMain").onclick=()=>{initAudio();
  if(mode==="career"){applyShip();resetRun();toast("Relaunched from home");}
- else if(state==="won")loadChallenge(li<CHALLENGES.length-1?li+1:li);else loadChallenge(li);};
+ else if(state==="won"&&!L.run&&CHALLENGES[li+1]&&!CHALLENGES[li+1].run)loadChallenge(li+1);else loadChallenge(li);};
 
 resize();loadChallenge(0);openMenu();
 let last=performance.now();
