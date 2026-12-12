@@ -133,10 +133,10 @@ const UPG=[
  {k:"safe",a:6,n:"Shock struts",d:"+6 safe landing speed"},{k:"line",a:12,n:"Damped winch",d:"+12 pod impact tolerance"},
  {k:"hitch",a:1,n:"Twin hitch",d:"+1 pod in tow"}];
 const PILOTS=[
- {name:"Vex",style:"Tight",d:"Fast turning. Dampers bleed off drift.",col:"#00e5ff",spin:3.3,accMul:1,burnMul:1,damp:.35,spool:0},
- {name:"Loopy",style:"Loose",d:"Slow turning. Slides and swings forever.",col:"#ff2bd6",spin:2.0,accMul:1,burnMul:.9,damp:0,spool:0},
- {name:"Torch",style:"Punchy",d:"Huge thrust. Thirsty engine.",col:"#ff5a2b",spin:2.6,accMul:1.3,burnMul:1.45,damp:.08,spool:0},
- {name:"Drawl",style:"Smooth",d:"Thrust spools up and lingers. Easy on fuel.",col:"#ffd400",spin:2.4,accMul:1.1,burnMul:.75,damp:.04,spool:.45}];
+ {name:"Vex",style:"Tight",d:"Fast, precise turning.",col:"#00e5ff",spin:3.6,accMul:1,burnMul:1,damp:0,spool:0},
+ {name:"Loopy",style:"Loose",d:"Slow turning. Sips fuel.",col:"#ff2bd6",spin:2.0,accMul:1,burnMul:.8,damp:0,spool:0},
+ {name:"Torch",style:"Punchy",d:"Huge thrust. Thirsty engine.",col:"#ff5a2b",spin:2.6,accMul:1.3,burnMul:1.45,damp:0,spool:0},
+ {name:"Drawl",style:"Smooth",d:"Thrust spools up and lingers. Easy on fuel.",col:"#ffd400",spin:2.4,accMul:1.1,burnMul:.75,damp:0,spool:.45}];
 const PUP=[
  {k:"tilt",a:.06,n:"Steady hands",d:"wider upright window on landing"},{k:"burn",a:.1,n:"Fuel discipline",d:"-10% fuel burn"},
  {k:"safe",a:5,n:"Gentle touch",d:"+5 safe landing speed"},{k:"line",a:10,n:"Tow feel",d:"+10 pod tolerance"},
@@ -354,7 +354,7 @@ function deliverChain(){
 }
 function podStep(h,fixed){
  const prev=chain.map(o=>[o.x,o.y]),g=L.g*(fx.grav?.3:1);
- for(const o of chain){o.vy+=g*h;o.vx*=.999;o.vy*=.999;o.x+=o.vx*h;o.y+=o.vy*h;}
+ for(const o of chain){o.vy+=g*h;o.x+=o.vx*h;o.y+=o.vy*h;}
  for(let it=0;it<2;it++)for(let j=0;j<chain.length;j++){
   const a=j?chain[j-1]:ship,b=chain[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
   if(d<=ROPE||d===0)continue;
@@ -421,7 +421,6 @@ function update(dt){
      particles.push({x:tx,y:ty,vx:ship.vx-Math.sin(ship.a)*v+c*sp,vy:ship.vy+Math.cos(ship.a)*v+s*sp,life:.45,max:.45,col:fx.overdrive?(Math.random()<.5?"#ff5a2b":"#ffd400"):LASER[(Math.random()*3)|0]});}}
    if(rcsing()&&hasFuel){const c=Math.cos(ship.a),s=Math.sin(ship.a);ship.vx+=c*RCSACC*h;ship.vy+=s*RCSACC*h;if(!fx.surge)fuel=Math.max(0,fuel-3*h);
     if(Math.random()<.6)particles.push({x:ship.x-9*GEO.sx*c,y:ship.y-9*GEO.sx*s,vx:ship.vx-c*120,vy:ship.vy-s*120,life:.25,max:.25,col:"#fff3b0"});}
-   if(PL.damp>0&&!firing){const d=Math.exp(-PL.damp*h);ship.vx*=d;ship.vy*=d;}
    ship.vy+=g*h;ship.x+=ship.vx*h;ship.y+=ship.vy*h;
    if(checkHit(prev))break;
    if(chain.length&&podStep(h,false))break;
