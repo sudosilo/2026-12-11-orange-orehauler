@@ -175,7 +175,7 @@ const mini=$("mini"), mctx=mini.getContext("2d");
 let dpr=1,W=0,H=0,zoomMul=1,scale=1;
 let crashV=[0,0], loose=[], mode="challenge", L, li=0, ship, cam, ore=[], chain=[], pows=[], fx={}, deposited=0, fuel=100, ST, PL, GEO, shipK=0, shipUp=0, padOn=null;
 let state="menu", particles=[], tris=[], dust=[], spawns=[], mmImg=null, mmB=null;
-let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0, spawnT=0, powT=0, thr=0, lowWarn=0, liftT=0, liftPad=null, rockGrace=0, perch=null, runStarted=false, hooks=0, lastRun=null, ghostRec=[], ghostPlay=null, ghostClock=0, ghostSampleT=0, ghostSaved=false, ground=null, alien=null, lasers=[], alienT=12;
+let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0, spawnT=0, powT=0, thr=0, lowWarn=0, liftT=0, liftPad=null, rockGrace=0, perch=null, runStarted=false, hooks=0, lastRun=null, ghostRec=[], ghostPlay=null, ghostClock=0, ghostSampleT=0, ghostSaved=false, stuckT=0, sdT=-1, ground=null, alien=null, lasers=[], alienT=12;
 const pointers=new Set(); let keyThrust=false, rcsOn=false, keyRcs=false, rotL=false, rotR=false, keyL=false, keyR=false;
 const thrusting=()=>pointers.size>0||keyThrust;
 
@@ -266,7 +266,7 @@ function buildMinimap(){
 function resetRun(){
  const sp=startPad();
  ship={x:(sp.x1+sp.x2)/2,y:sp.y-FOOT*GEO.sy,vx:0,vy:0,a:0};
- chain=[];fuel=ST.fuel;particles=[];exploded=false;resultShown=false;state="landed";padOn=sp;fx={};thr=0;ground=null;perch=null;alien=null;lasers=[];alienT=mode==="career"?8:10;
+ chain=[];fuel=ST.fuel;particles=[];exploded=false;resultShown=false;state="landed";padOn=sp;fx={};thr=0;ground=null;perch=null;stuckT=0;sdT=-1;alien=null;lasers=[];alienT=mode==="career"?8:10;
  cam={x:ship.x,y:ship.y};
  $("result").style.display="none";$("menu").style.display="none";$("hangar").style.display="none";
 }
@@ -596,6 +596,17 @@ function drawGhost(){if(!ghostPlay||!save.ghost||mode!=="challenge")return;const
  ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.globalAlpha=.6;ctx.strokeStyle=ghostPlay.best?"#ffffff":"#c9b8ff";ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=8*dpr;
  poly([[0,-17],[4,-9],[6,2],[12,8],[12,FOOT],[-12,FOOT],[-12,8],[-6,2],[-4,-9]],null,ctx.strokeStyle,1.2);ctx.setLineDash([]);ctx.restore();
  ctx.globalAlpha=.7;ctx.fillStyle=ghostPlay.best?"#ffffff":"#c9b8ff";ctx.font="10px monospace";ctx.textAlign="center";ctx.fillText(ghostPlay.best?"BEST":"LAST TRY",x,y-26);ctx.globalAlpha=1;}
+function stuckTick(dt){
+ const sp=Math.hypot(ship.vx,ship.vy),dry=fuel<=0&&!fx.surge;
+ const stuck=dry&&(state==="grounded"||state==="perched"||(state==="fly"&&((sp<8&&L.g===0)||(L.g===0&&stuckT>0)))||(state==="landed"&&!padOn));
+ const floating=dry&&state==="fly"&&L.g===0;
+ if(stuck||floating){stuckT+=dt;}else{stuckT=0;if(sdT>=0){sdT=-1;toast("Self destruct cancelled");}}
+ const limit=floating&&sp>=8?8:1.5;
+ if(stuckT>limit&&sdT<0){sdT=3;toast("Out of fuel. Self destruct armed");beep([880],.12,"square",.06);}
+ if(sdT>=0){const before=Math.ceil(sdT);sdT-=dt;const after=Math.ceil(sdT);
+  if(after<before&&after>0)beep([880],.12,"square",.06);
+  if(sdT<=0){sdT=-1;stuckT=0;if(state!=="fly"){state="fly";ground=null;perch=null;}crashV=[ship.vx,ship.vy];crash("Out of fuel. Self destruct.",false);}}
+}
 function respawnLater(o){if(mode!=="challenge"||L.noDeliver)return;o.respawnAt=time+2;o.loose=false;loose=loose.filter(q=>q!==o);}
 function respawnTick(){for(const o of ore){if(o.respawnAt&&time>=o.respawnAt){o.respawnAt=0;o.got=false;o.x=o.ox;o.y=o.oy;o.vx=0;o.vy=0;o.born=time;o.noHook=time+.8;
   for(let q=0;q<16;q++){const a=Math.random()*6.283;particles.push({x:o.x+Math.cos(a)*30,y:o.y+Math.sin(a)*30,vx:-Math.cos(a)*60,vy:-Math.sin(a)*60,life:.5,max:.5,col:"#00e5ff"});}
@@ -669,6 +680,7 @@ function update(dt){
  alienStep(dt);
  respawnTick();
  ghostTick(dt);
+ if(state==="fly"||state==="grounded"||state==="perched"||state==="landed")stuckTick(dt);
  if(liftT>0)liftT-=dt;
  if(rockGrace>0)rockGrace-=dt;
  for(const rk of L.rocks){rk.rot+=rk.w*dt;rockPts(rk);}
@@ -855,6 +867,8 @@ function draw(){
  for(const t of tris){if(t.bx1<vx0||t.bx0>vx1||t.by1<vy0||t.by0>vy1)continue;ctx.fillStyle=t.col;ctx.strokeStyle=t.col;ctx.beginPath();ctx.moveTo(t.p[0].x,t.p[0].y);ctx.lineTo(t.p[1].x,t.p[1].y);ctx.lineTo(t.p[2].x,t.p[2].y);ctx.closePath();ctx.fill();ctx.stroke();}
  drawCave(vx0,vx1,vy0,vy1);drawPads();drawPows();drawOre();drawParticles();drawGhost();drawShip();drawAlien();
  ctx.setTransform(dpr,0,0,dpr,0,0);drawHomeArrow();drawAlienArrow();
+ if(sdT>=0){const n=Math.ceil(sdT),f=sdT-Math.floor(sdT);ctx.textAlign="center";ctx.fillStyle="#ff3b5c";ctx.shadowColor="#ff3b5c";ctx.shadowBlur=20*dpr;
+  ctx.font="bold 15px monospace";ctx.fillText("SELF DESTRUCT",W/2,H/2-150);ctx.font="bold "+Math.round(56+f*30)+"px monospace";ctx.globalAlpha=.4+f*.6;ctx.fillText(String(n),W/2,H/2-70);ctx.globalAlpha=1;ctx.shadowBlur=0;}
 }
 let miniT=0;
 function drawMini(dt){
