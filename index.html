@@ -19,6 +19,7 @@ canvas#c{display:block;width:100vw;height:100vh;touch-action:none}
 #hangarBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:110px;z-index:2;display:none;padding:13px 18px;border-radius:10px;border:1px solid #2bff9a;background:rgba(10,8,24,.88);font:inherit;font-size:14px;letter-spacing:2px;color:#c8ffe4;box-shadow:0 0 12px rgba(43,255,154,.45)}
 #rcsBtn{position:fixed;right:70px;bottom:16px;z-index:2;display:none;width:84px;height:84px;border-radius:50%;border:1px solid #ffd400;background:rgba(10,8,24,.75);font:inherit;font-size:13px;letter-spacing:1px;color:#fff3b0;box-shadow:0 0 14px rgba(255,212,0,.45);touch-action:none}
 #rcsBtn.on{background:rgba(255,212,0,.25)}
+#dropBtn{position:fixed;left:10px;bottom:104px;z-index:2;display:none;padding:12px 16px;border-radius:10px;border:1px solid #ffb800;background:rgba(10,8,24,.85);font:inherit;font-size:13px;letter-spacing:2px;color:#ffe2a0;box-shadow:0 0 12px rgba(255,184,0,.45);touch-action:none}
 #pad{position:fixed;left:10px;bottom:16px;z-index:2;display:none;gap:12px}
 #pad button{width:76px;height:76px;border-radius:50%;border:1px solid #ff2bd6;background:rgba(10,8,24,.75);font:inherit;font-size:30px;color:#ffc8f2;box-shadow:0 0 12px rgba(255,43,214,.45);touch-action:none}
 #pad button.on{background:rgba(255,43,214,.3)}
@@ -58,6 +59,7 @@ hr{border:0;border-top:1px solid #2a2150;margin:14px 0 4px}
 <canvas id="mini" width="264" height="198"></canvas>
 <button id="hangarBtn">HANGAR</button>
 <button id="rcsBtn">RCS</button>
+<button id="dropBtn">DROP</button>
 <div id="pad"><button id="rotL">&#8634;</button><button id="rotR">&#8635;</button></div>
 <div id="side"><button id="zin">+</button><button id="zout">-</button><button id="menuBtn">&#9776;</button></div>
 
@@ -460,14 +462,17 @@ function podStep(h,fixed){
  for(let j=0;j<chain.length;j++){const o=chain[j];
   if(podOut(o)){const sp=Math.hypot(o.vx,o.vy);
    if(sp>ST.line&&fx.shield){delete fx.shield;toast("Shield saved the pod");beep([300,200],.08,"sawtooth",.06);o.x=prev[j][0];o.y=prev[j][1];o.vx*=-.3;o.vy*=-.3;continue;}
-   if(sp>ST.line){explode(o);o.got=true;
-    if(mode==="career")ore=ore.filter(p=>!chain.includes(p));
-    chain=[];crash("Cargo pod smashed into the rock. Keep the swing under control.",false);return true;}
+   if(sp>ST.line){explode(o);o.got=true;if(mode==="career")ore=ore.filter(p=>p!==o);
+    const rest=chain.slice(j+1);for(const q of rest){q.loose=true;q.noHook=time+1.5;loose.push(q);}
+    chain=chain.slice(0,j);toast(rest.length?"Pod smashed! The pods below it broke free":"Pod smashed!");
+    if(L.run==="rush")toast("Pod smashed! "+(ore.length-ore.filter(p=>p.got).length)+" left");
+    return false;}
    o.x=prev[j][0];o.y=prev[j][1];o.vx*=-.2;o.vy*=-.2;}}
  const hp=homePad();
  if(!L.noDeliver&&chain.some(o=>o.x>hp.x1&&o.x<hp.x2&&o.y>hp.y-95&&o.y<hp.y))deliverChain();
  return false;
 }
+function dropChain(){if(!chain.length)return;for(const o of chain){o.loose=true;o.noHook=time+1.5;loose.push(o);}chain=[];beep([600,300],.06,"square",.05);toast("Line released");}
 function looseStep(dt){
  if(!loose.length)return;
  const N=3,h=dt/N,g=L.g*(fx.grav?.3:1),hp=homePad();
@@ -492,7 +497,7 @@ function beamLock(){
 function tryHook(){
  if(chain.length>=ST.hitch+1)return;
  const tail=chain.length?chain[chain.length-1]:ship,gr=GRAB*(fx.magnet?3:1);
- for(const o of ore){if(o.got||chain.includes(o))continue;
+ for(const o of ore){if(o.got||chain.includes(o)||(o.noHook&&o.noHook>time))continue;
   if(Math.hypot(o.x-ship.x,o.y-ship.y)<gr||Math.hypot(o.x-tail.x,o.y-tail.y)<gr){
    o.vx=ship.vx*.5;o.vy=ship.vy*.5;chain.push(o);beep([990,1480],.06,"square",.05);
    o.loose=false;loose=loose.filter(q=>q!==o);if(L.run==="dodge")hooks++;
@@ -575,6 +580,7 @@ function update(dt){
  const atHome=mode==="career"&&state==="landed"&&padOn===homePad();
  $("hangarBtn").style.display=atHome?"block":"none";$("mini").style.display=mode==="career"&&!atHome?"block":"none";
  $("rcsBtn").style.display=mode==="career"&&save.career.out.rcs&&(state==="fly"||state==="landed")?"block":"none";
+ $("dropBtn").style.display=chain.length&&(state==="fly"||state==="landed"||state==="perched")?"block":"none";
  $("pad").style.display=(state==="fly"||state==="landed"||state==="perched")?"flex":"none";
 }
 
@@ -783,7 +789,7 @@ function buildMenu(){
 }
 const rb=$("rcsBtn");
 function rcsOff(){rcsOn=false;rb.classList.remove("on");}
-function openMenu(){$("pad").style.display="none";pointers.clear();keyThrust=false;rcsOff();buildMenu();$("result").style.display="none";$("hangar").style.display="none";$("menu").style.display="flex";state="menu";
+function openMenu(){$("dropBtn").style.display="none";$("pad").style.display="none";pointers.clear();keyThrust=false;rcsOff();buildMenu();$("result").style.display="none";$("hangar").style.display="none";$("menu").style.display="flex";state="menu";
  $("mini").style.display="none";$("rcsBtn").style.display="none";$("hangarBtn").style.display="none";}
 
 cv.addEventListener("pointerdown",e=>{e.preventDefault();initAudio();pointers.add(e.pointerId);});
@@ -795,11 +801,12 @@ function holdBtn(id,set){const el=$(id);
  el.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();initAudio();set(true);el.classList.add("on");try{el.setPointerCapture(e.pointerId);}catch(x){}});
  const off=()=>{set(false);el.classList.remove("on");};
  el.addEventListener("pointerup",off);el.addEventListener("pointercancel",off);el.addEventListener("lostpointercapture",off);el.addEventListener("contextmenu",e=>e.preventDefault());}
-holdBtn("rotL",v=>rotL=v);holdBtn("rotR",v=>rotR=v);
+holdBtn("rotL",v=>rotL=v);
+$("dropBtn").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();dropChain();});holdBtn("rotR",v=>rotR=v);
 cv.addEventListener("contextmenu",e=>e.preventDefault());
 window.addEventListener("keydown",e=>{if(e.target&&e.target.tagName==="INPUT")return;if((e.code==="Enter"||e.code==="NumpadEnter")&&$("result").style.display==="flex"){e.preventDefault();$("rMain").click();return;}if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){e.preventDefault();initAudio();keyThrust=true;}
  if(e.code==="ArrowLeft"||e.code==="KeyA")keyL=true;if(e.code==="ArrowRight"||e.code==="KeyD")keyR=true;
- if(e.code==="ShiftLeft"||e.code==="KeyE")keyRcs=true;if(e.code==="Escape")openMenu();});
+ if(e.code==="ShiftLeft"||e.code==="KeyE")keyRcs=true;if(e.code==="KeyS"||e.code==="ArrowDown"){e.preventDefault();dropChain();}if(e.code==="Escape")openMenu();});
 window.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")keyThrust=false;
  if(e.code==="ArrowLeft"||e.code==="KeyA")keyL=false;if(e.code==="ArrowRight"||e.code==="KeyD")keyR=false;
  if(e.code==="ShiftLeft"||e.code==="KeyE")keyRcs=false;});
