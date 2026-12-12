@@ -154,7 +154,7 @@ const cv=document.getElementById("c"), ctx=cv.getContext("2d");
 const $=id=>document.getElementById(id);
 const mini=$("mini"), mctx=mini.getContext("2d");
 let dpr=1,W=0,H=0,zoomMul=1,scale=1;
-let mode="challenge", L, li=0, ship, cam, ore=[], chain=[], pows=[], fx={}, deposited=0, fuel=100, ST, PL, GEO, shipK=0, shipUp=0, padOn=null;
+let loose=[], mode="challenge", L, li=0, ship, cam, ore=[], chain=[], pows=[], fx={}, deposited=0, fuel=100, ST, PL, GEO, shipK=0, shipUp=0, padOn=null;
 let state="menu", particles=[], tris=[], dust=[], spawns=[], mmImg=null, mmB=null;
 let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0, spawnT=0, powT=0, thr=0, lowWarn=0, liftT=0, liftPad=null;
 const pointers=new Set(); let keyThrust=false, rcsOn=false, keyRcs=false, rotL=false, rotR=false, keyL=false, keyR=false;
@@ -249,7 +249,7 @@ function resetRun(){
 }
 function loadChallenge(i){
  mode="challenge";li=i;L=CHALLENGES[i];L.rocks=[];shipK=0;shipUp=0;ST=statsFor(0,0);GEO=geoFor(0,0);PL=pilotFor(save.career.pilot,0);
- deposited=0;elapsed=0;
+ deposited=0;elapsed=0;loose=[];
  ore=L.ore.map(o=>({x:o[0],y:o[1],vx:0,vy:0,v:1,got:false}));
  pows=(L.pow||[]).map(p=>({x:p[0],y:p[1],k:p[2],born:-9}));
  buildWorld(i*977+13);resetRun();
@@ -261,7 +261,7 @@ function loadCareer(){
  if(!spawns.length)makeSpawns();
  buildWorld(99);buildMinimap();
  applyShip();
- ore=[];pows=[];for(let i=0;i<10;i++)spawnPod(true);
+ ore=[];pows=[];loose=[];for(let i=0;i<10;i++)spawnPod(true);
  for(let i=0;i<3;i++)spawnPow(true);
  spawnT=0;powT=0;resetRun();toast("Find ore. Haul it home. Land home for the hangar");
 }
@@ -311,6 +311,7 @@ function shieldSave(prev){
  beep([300,200],.08,"sawtooth",.06);toast("Shield took the hit");return true;
 }
 function crash(reason,tip){
+ for(const o of chain){o.loose=true;loose.push(o);}chain=[];
  state="crash";crashT=0;crashTip=tip;tipDir=norm(ship.a)>=0?1:-1;exploded=false;ship.vx=0;ship.vy=0;
  $("rText").textContent=reason;if(!tip)explode();
 }
@@ -378,18 +379,35 @@ function podStep(h,fixed){
  if(chain.some(o=>o.x>hp.x1&&o.x<hp.x2&&o.y>hp.y-95&&o.y<hp.y))deliverChain();
  return false;
 }
+function looseStep(dt){
+ if(!loose.length)return;
+ const N=3,h=dt/N,g=L.g*(fx.grav?.3:1),hp=homePad();
+ for(let k=0;k<N;k++)for(let i=loose.length-1;i>=0;i--){const o=loose[i],px=o.x,py=o.y;
+  o.vy+=g*h;o.x+=o.vx*h;o.y+=o.vy*h;
+  if(o.x>hp.x1&&o.x<hp.x2&&o.y>hp.y-95&&o.y<hp.y){loose.splice(i,1);o.got=true;o.loose=false;
+   for(let q=0;q<14;q++){const a=Math.random()*6.28;particles.push({x:o.x,y:o.y,vx:Math.cos(a)*110,vy:Math.sin(a)*110,life:.6,max:.6,col:"#2bff9a"});}
+   beep([660,880,1320],.09,"triangle",.07);
+   if(mode==="career"){ore=ore.filter(p=>p!==o);save.career.bank+=o.v;save.career.total++;store();toast("Delivered after the wreck! +"+o.v+" ore");}
+   else{deposited++;toast("Delivered after the wreck!");}
+   continue;}
+  if(podOut(o)){const sp=Math.hypot(o.vx,o.vy);
+   if(sp>ST.line){loose.splice(i,1);o.got=true;o.loose=false;explode(o);if(mode==="career")ore=ore.filter(p=>p!==o);continue;}
+   o.x=px;o.y=py;o.vx*=-.2;o.vy*=-.2;if(Math.hypot(o.vx,o.vy)<6){o.vx=0;o.vy=0;loose.splice(i,1);o.loose=false;}}
+ }
+}
 function beamLock(){
  if(Math.abs(norm(ship.a))>=.6)return false;
  for(const p of L.pads)if(ship.x>p.x1-8&&ship.x<p.x2+8&&ship.y>p.y-95&&ship.y<p.y)return true;
  return false;
 }
 function tryHook(){
- if(chain.length>=ST.hitch)return;
+ if(chain.length>=ST.hitch+1)return;
  const tail=chain.length?chain[chain.length-1]:ship,gr=GRAB*(fx.magnet?3:1);
  for(const o of ore){if(o.got||chain.includes(o))continue;
   if(Math.hypot(o.x-ship.x,o.y-ship.y)<gr||Math.hypot(o.x-tail.x,o.y-tail.y)<gr){
    o.vx=ship.vx*.5;o.vy=ship.vy*.5;chain.push(o);beep([990,1480],.06,"square",.05);
-   toast("Pod hooked"+(ST.hitch>1?" "+chain.length+"/"+ST.hitch:""));return;}}
+   o.loose=false;loose=loose.filter(q=>q!==o);
+   toast(chain.length>ST.hitch?"OVERLOAD! Too heavy to fly far":"Pod hooked"+(ST.hitch>1?" "+chain.length+"/"+ST.hitch:""));return;}}
 }
 function tryPow(){
  for(let i=pows.length-1;i>=0;i--){const p=pows[i];if(Math.hypot(p.x-ship.x,p.y-ship.y)<30){
@@ -414,6 +432,7 @@ function update(dt){
  }
  if(state==="landed"&&(want||(rcsing()&&hasFuel))){state="fly";liftT=.5;liftPad=padOn;padOn=null;ship.y-=2;if(Math.abs(norm(ship.a))>1)ship.vy-=30;}
  if(liftT>0)liftT-=dt;
+ looseStep(dt);
  if(state==="fly"){
   const N=3,h=dt/N,acc=ST.acc*PL.accMul*(fx.overdrive?1.5:1),spin=PL.spin*(fx.gyro?.45:1),g=L.g*(fx.grav?.3:1),burn=BURN*PL.burnMul*(fx.surge?0:1);
   for(let k=0;k<N&&state==="fly";k++){
@@ -438,7 +457,6 @@ function update(dt){
   crashT+=dt;
   if(crashTip&&!exploded){const target=tipDir*1.75;ship.a+=(target-norm(ship.a))*Math.min(1,5*dt);ship.y+=8*dt;if(crashT>.6)explode();}
   if(crashT>1.5&&!resultShown){resultShown=true;
-   if(mode==="career"){for(const o of chain)o.got=true;ore=ore.filter(o=>!chain.includes(o));chain=[];}
    $("rTitle").textContent="Wrecked";$("rMain").textContent=mode==="career"?"Relaunch":"Retry";$("result").style.display="flex";}
  }
  if(state==="won"){wonT+=dt;if(wonT>.9&&!resultShown){resultShown=true;$("rTitle").textContent="Challenge Clear";
@@ -506,7 +524,7 @@ function drawOre(){
   let a=ship;for(const o of chain){ctx.setLineDash(Math.hypot(o.x-a.x,o.y-a.y)<ROPE-2?[4,4]:[]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(o.x,o.y);ctx.stroke();a=o;}
   ctx.setLineDash([]);ctx.shadowBlur=0;}
  const gr=GRAB*(fx.magnet?3:1);
- ore.forEach((o,i)=>{if(o.got)return;const col=VALCOL[o.v]||"#00e5ff",held=chain.includes(o),bob=held?0:Math.sin(time*2+i)*3,r=held?0:time*1.6+i,sz=10+o.v*1.5;
+ ore.forEach((o,i)=>{if(o.got)return;const col=VALCOL[o.v]||"#00e5ff",held=chain.includes(o)||o.loose,bob=held?0:Math.sin(time*2+i)*3,r=held?0:time*1.6+i,sz=10+o.v*1.5;
   const fade=o.born!==undefined?Math.min(1,(time-o.born)/1.5):1;ctx.globalAlpha=fade;
   if(!held){ctx.fillStyle=col;ctx.globalAlpha=.10*fade;ctx.beginPath();ctx.arc(o.x,o.y,gr,0,6.283);ctx.fill();ctx.globalAlpha=fade;}
   ctx.save();ctx.translate(o.x,o.y+bob);
@@ -592,7 +610,7 @@ function drawMini(dt){
 let hudT=0;
 function hud(dt){
  hudT+=dt;if(hudT<.1)return;hudT=0;
- if(mode==="career"){$("lvl").textContent=PL.name+" in "+SHIPS[shipK].name+" "+shipUp+"/10";$("cargo").textContent="BANK "+save.career.bank+"  TOW "+chain.length+"/"+ST.hitch;}
+ if(mode==="career"){$("lvl").textContent=PL.name+" in "+SHIPS[shipK].name+" "+shipUp+"/10";$("cargo").textContent="BANK "+save.career.bank+"  TOW "+chain.length+"/"+ST.hitch+(chain.length>ST.hitch?" OVERLOAD":"");$("cargo").style.color=chain.length>ST.hitch?"#ff2b6a":"";}
  else{$("lvl").textContent=(li+1)+". "+L.name+" ("+PL.name+")";$("cargo").textContent=(chain.length?"POD HOOKED, ":"")+deposited+"/"+ore.length+" home";}
  $("grav").textContent="G "+(L.g*(fx.grav?.3:1)/10).toFixed(1);
  $("fuel").style.width=Math.round(fuel/ST.fuel*100)+"%";$("fuelbar").className=fuel<ST.fuel*.2?"low":"";
