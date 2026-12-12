@@ -340,21 +340,39 @@ function finishRun(){
  else{const pen=hooks*50;score=Math.max(1,99999-tenths-pen);text="Finished in "+fmtT(elapsed)+(hooks?" plus "+hooks*5+"s for "+hooks+" pods snagged":" with zero pods snagged")+". Score time "+fmtT((99999-score)/10)+".";}
  const prev=save.runBest[L.board]||0;if(score>prev){save.runBest[L.board]=score;text+=" New personal best!";}store();
  lastRun={text};$("rBoard").innerHTML="";
- postScore(L.board,score,Math.max(1000,Math.round(elapsed*1000)));
+ postBest(L.board,$("rBoard"));
 }
 function boardRows(game){if(!window.Scores)return;Scores.board(game,5).then(b=>{if(!b||!b.ok||!b.entries)return;const box=$("rBoard");
  const rows=b.entries.map((e,i)=>{const d=document.createElement("div");const a=document.createElement("span");a.textContent=(i+1)+". "+e.tag;const c=document.createElement("span");
   c.textContent=game==="ore-hauler-career"?e.score+" ore":game==="ore-hauler-dodge"?fmtT((99999-e.score%100000)/10):Math.floor(e.score/100000)+" ore "+fmtT((99999-e.score%100000)/10);d.append(a,c);return d;});
  const h=document.createElement("p");h.textContent="Top scores";box.append(h,...rows);});}
-function postScore(game,score,ms){
- const box=$("rBoard");
- if(!window.Scores){box.textContent="Score service unreachable right now.";return;}
- if(!save.tag||!save.tag.trim()){box.textContent="Set your 3 letter tag in the menu to post scores.";boardRows(game);return;}
- Scores.submit({game,tag:save.tag,score,duration:ms}).then(r=>{
-  const p=document.createElement("p");p.textContent=r&&r.ok?"Posted as "+save.tag+(r.rank?", rank #"+r.rank:""):"Score not posted ("+((r&&r.error)||"offline")+")";box.prepend(p);boardRows(game);});
+function tagOK(){return save.tag&&save.tag.replace(/ /g,"").length>0;}
+function postBest(game,box){
+ if(!save.runPosted)save.runPosted={};
+ const best=save.runBest[game]||0;
+ if(!window.Scores){if(box)box.textContent="Score service unreachable right now. Your best is saved and will post later.";return;}
+ if(!tagOK()){if(box){box.textContent="";showTagEntry(game);}return;}
+ if(!best||best<=(save.runPosted[game]||0)){if(box){box.textContent="";boardRows(game);}return;}
+ const ms=Math.max(1000,(99999-best%100000)*100);
+ Scores.submit({game,tag:save.tag,score:best,duration:ms}).then(r=>{
+  if(r&&r.ok){save.runPosted[game]=best;store();}
+  if(box){box.textContent="";const p=document.createElement("p");p.textContent=r&&r.ok?"Posted as "+save.tag+(r.rank?", rank #"+r.rank:""):"Score not posted ("+((r&&r.error)||"offline")+")";box.append(p);boardRows(game);}
+ });
+}
+function postAllPending(){CHALLENGES.forEach(lv=>{if(lv.run)postBest(lv.board,null);});postCareer();}
+function showTagEntry(game){
+ const box=$("rBoard");box.innerHTML="";
+ const p=document.createElement("p");p.textContent="Enter your initials to post this score";
+ const inp=document.createElement("input");inp.id="rTag";inp.maxLength=3;inp.placeholder="AAA";inp.className="";inp.style.cssText="width:80px;padding:8px;border-radius:8px;border:1px solid #00e5ff;background:#120e24;color:#bff6ff;font:inherit;font-size:18px;text-align:center;text-transform:uppercase;letter-spacing:3px";
+ const b=document.createElement("button");b.className="btn";b.textContent="POST";b.style.marginLeft="8px";
+ const go=()=>{const t=inp.value.toUpperCase().replace(/[^A-Z0-9 ]/g,"").slice(0,3);if(!t.trim())return;save.tag=t;store();postBest(game,box);};
+ inp.addEventListener("input",()=>{inp.value=inp.value.toUpperCase().replace(/[^A-Z0-9 ]/g,"").slice(0,3);});
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();go();}});
+ b.onclick=go;const row=document.createElement("div");row.style.cssText="display:flex;justify-content:center;align-items:center;border:0";row.append(inp,b);
+ box.append(p,row);setTimeout(()=>{try{inp.focus();}catch(e){}},50);
 }
 function postCareer(){
- const c=save.career;if(!window.Scores||!save.tag||!save.tag.trim()||c.earned<=c.posted||c.playMs<1000)return;
+ const c=save.career;if(!window.Scores||!tagOK()||c.earned<=c.posted||c.playMs<1000)return;
  Scores.submit({game:"ore-hauler-career",tag:save.tag,score:c.earned,duration:Math.round(c.playMs)}).then(r=>{if(r&&r.ok){c.posted=c.earned;store();toast("Career score posted: "+c.earned+" ore"+(r.rank?", rank #"+r.rank:""));}});
 }
 function shieldSave(prev){
@@ -572,7 +590,7 @@ function update(dt){
    $("rBoard").innerHTML="";$("rTitle").textContent="Wrecked";$("rMain").textContent=mode==="career"?"Relaunch":"Retry";$("result").style.display="flex";}
  }
  if(state==="won"){wonT+=dt;if(wonT>.9&&!resultShown){resultShown=true;$("rTitle").textContent="Challenge Clear";
-  if(lastRun){$("rTitle").textContent=L.name+" Complete";$("rText").textContent=lastRun.text;$("rMain").textContent="Run Again";}
+  if(lastRun){$("rTitle").textContent=L.name+" Complete";$("rText").textContent=lastRun.text;$("rMain").textContent="Run Again";setTimeout(()=>{const t=$("rTag");if(t)try{t.focus();}catch(e){}},60);}
   else{$("rBoard").innerHTML="";$("rText").textContent=CHALLENGES[li].name+" done in "+elapsed.toFixed(1)+"s. Best "+save.best[li].toFixed(1)+"s.";
   $("rMain").textContent=CHALLENGES[li+1]&&!CHALLENGES[li+1].run?"Next":"Play Again";}$("result").style.display="flex";}}
  const f=1-Math.exp(-4*dt);cam.x+=(ship.x-cam.x)*f;cam.y+=(ship.y-cam.y)*f;
@@ -804,7 +822,7 @@ function holdBtn(id,set){const el=$(id);
 holdBtn("rotL",v=>rotL=v);
 $("dropBtn").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();dropChain();});holdBtn("rotR",v=>rotR=v);
 cv.addEventListener("contextmenu",e=>e.preventDefault());
-window.addEventListener("keydown",e=>{if(e.target&&e.target.tagName==="INPUT")return;if((e.code==="Enter"||e.code==="NumpadEnter")&&$("result").style.display==="flex"){e.preventDefault();$("rMain").click();return;}if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){e.preventDefault();initAudio();keyThrust=true;}
+window.addEventListener("keydown",e=>{if(e.target&&e.target.tagName==="INPUT")return;if((e.code==="Enter"||e.code==="NumpadEnter")&&$("result").style.display==="flex"){e.preventDefault();const t=$("rTag");if(t&&document.body.contains(t)){t.focus();return;}$("rMain").click();return;}if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){e.preventDefault();initAudio();keyThrust=true;}
  if(e.code==="ArrowLeft"||e.code==="KeyA")keyL=true;if(e.code==="ArrowRight"||e.code==="KeyD")keyR=true;
  if(e.code==="ShiftLeft"||e.code==="KeyE")keyRcs=true;if(e.code==="KeyS"||e.code==="ArrowDown"){e.preventDefault();dropChain();}if(e.code==="Escape")openMenu();});
 window.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")keyThrust=false;
@@ -815,13 +833,14 @@ $("zin").onclick=()=>{zoomMul=Math.min(3,zoomMul*1.2);resize();};
 $("zout").onclick=()=>{zoomMul=Math.max(.3,zoomMul/1.2);resize();};
 $("menuBtn").onclick=openMenu;$("rMenu").onclick=openMenu;
 $("hangarBtn").onclick=openHangar;
-$("tagIn").addEventListener("input",e=>{save.tag=e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g,"").slice(0,3);e.target.value=save.tag;store();});
+$("tagIn").addEventListener("input",e=>{save.tag=e.target.value.toUpperCase().replace(/[^A-Z0-9 ]/g,"").slice(0,3);e.target.value=save.tag;store();if(save.tag.length===3)postAllPending();});
 $("careerBtn").onclick=()=>{initAudio();loadCareer();};
 $("rMain").onclick=()=>{initAudio();
  if(mode==="career"){applyShip();resetRun();toast("Relaunched from home");}
  else if(state==="won"&&!L.run&&CHALLENGES[li+1]&&!CHALLENGES[li+1].run)loadChallenge(li+1);else loadChallenge(li);};
 
 resize();loadChallenge(0);openMenu();
+window.addEventListener("load",()=>setTimeout(postAllPending,1500));
 let last=performance.now();
 function frame(t){const dt=Math.min(.033,(t-last)/1000);last=t;
  if(state!=="menu")update(dt);else time+=dt;
