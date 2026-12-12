@@ -70,6 +70,7 @@ hr{border:0;border-top:1px solid #2a2150;margin:14px 0 4px}
 <div class="ov" id="result"><div class="card">
 <h2 id="rTitle"></h2>
 <p id="rText"></p>
+<p style="font-size:11px;color:#9d93c9">Press Enter</p>
 <div class="row"><button class="btn" id="rMain"></button><button class="btn" id="rMenu">Menu</button></div>
 </div></div>
 
@@ -665,7 +666,7 @@ function holdBtn(id,set){const el=$(id);
  el.addEventListener("pointerup",off);el.addEventListener("pointercancel",off);el.addEventListener("lostpointercapture",off);el.addEventListener("contextmenu",e=>e.preventDefault());}
 holdBtn("rotL",v=>rotL=v);holdBtn("rotR",v=>rotR=v);
 cv.addEventListener("contextmenu",e=>e.preventDefault());
-window.addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){e.preventDefault();initAudio();keyThrust=true;}
+window.addEventListener("keydown",e=>{if((e.code==="Enter"||e.code==="NumpadEnter")&&$("result").style.display==="flex"){e.preventDefault();$("rMain").click();return;}if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){e.preventDefault();initAudio();keyThrust=true;}
  if(e.code==="ArrowLeft"||e.code==="KeyA")keyL=true;if(e.code==="ArrowRight"||e.code==="KeyD")keyR=true;
  if(e.code==="ShiftLeft"||e.code==="KeyE")keyRcs=true;if(e.code==="Escape")openMenu();});
 window.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")keyThrust=false;
