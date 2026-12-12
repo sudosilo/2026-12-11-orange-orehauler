@@ -6,181 +6,269 @@
 <title>Ore Hauler</title>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#030208;font-family:ui-monospace,Menlo,Consolas,monospace;color:#e8e4ff;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
-canvas{display:block;width:100vw;height:100vh;touch-action:none}
+canvas#c{display:block;width:100vw;height:100vh;touch-action:none}
 #hud{position:fixed;left:8px;right:8px;top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 12px;background:rgba(10,8,24,.82);border:1px solid #ff2bd6;border-radius:12px;box-shadow:0 0 14px rgba(255,43,214,.35);font-size:12px;pointer-events:none;z-index:2}
 #fuelbar{width:70px;height:8px;border:1px solid #7a5cff;border-radius:4px;overflow:hidden;background:#120e24}
 #fuel{height:100%;width:100%;background:linear-gradient(90deg,#ffb800,#00e5a0)}
 #side{position:fixed;right:10px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:2}
 #side button{width:46px;height:46px;border-radius:10px;border:1px solid #00c8ff;background:rgba(10,8,24,.85);font:inherit;font-size:20px;color:#bff6ff;box-shadow:0 0 10px rgba(0,200,255,.4)}
-#msg{position:fixed;left:0;right:0;top:70px;text-align:center;font-size:15px;color:#e8e4ff;text-shadow:0 0 8px #ff2bd6,0 0 14px #7a5cff;pointer-events:none;opacity:0;transition:opacity .3s;z-index:2}
-.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,2,8,.82);z-index:5}
-.card{background:#0b0918;border:1px solid #ff2bd6;border-radius:16px;box-shadow:0 0 28px rgba(255,43,214,.35),0 0 60px rgba(0,229,255,.25);padding:20px;max-width:380px;width:86%;text-align:center}
+#hangarBtn{position:fixed;left:10px;bottom:16px;z-index:2;display:none;padding:13px 18px;border-radius:10px;border:1px solid #2bff9a;background:rgba(10,8,24,.88);font:inherit;font-size:14px;letter-spacing:2px;color:#c8ffe4;box-shadow:0 0 12px rgba(43,255,154,.45)}
+#mini{position:fixed;left:10px;bottom:16px;width:132px;height:99px;border:1px solid #7a5cff;border-radius:8px;background:rgba(6,4,15,.85);z-index:2;display:none;pointer-events:none}
+#msg{position:fixed;left:0;right:0;top:74px;text-align:center;font-size:15px;color:#e8e4ff;text-shadow:0 0 8px #ff2bd6,0 0 14px #7a5cff;pointer-events:none;opacity:0;transition:opacity .3s;z-index:2}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(3,2,8,.84);z-index:5;overflow-y:auto}
+.card{background:#0b0918;border:1px solid #ff2bd6;border-radius:16px;box-shadow:0 0 28px rgba(255,43,214,.35),0 0 60px rgba(0,229,255,.2);padding:18px;max-width:400px;width:88%;text-align:center;margin:20px 0}
 h1{margin:0 0 6px;font-size:32px;letter-spacing:3px;background:linear-gradient(90deg,#ff2bd6,#7a5cff,#00c8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-h2{margin:0 0 6px;font-size:22px;color:#7a5cff}
-p{font-size:13px;line-height:1.5;margin:8px 0}
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+h2{margin:0 0 6px;font-size:20px;color:#b9a8ff;letter-spacing:2px}
+h3{margin:14px 0 4px;font-size:13px;color:#00e5ff;letter-spacing:2px}
+p{font-size:12.5px;line-height:1.5;margin:7px 0;color:#d6d0f5}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
 .btn{padding:11px 6px;border-radius:10px;border:1px solid #7a5cff;background:#120e24;font:inherit;font-size:12px;color:#e8e4ff;box-shadow:0 0 8px rgba(122,92,255,.25)}
-.btn.lock{opacity:.3}
+.btn.big{display:block;width:100%;padding:14px;font-size:15px;border-color:#2bff9a;color:#c8ffe4;box-shadow:0 0 12px rgba(43,255,154,.35);margin-top:6px}
+.btn.lock,.btn:disabled{opacity:.3}
+.btn.on{border-color:#ff2bd6;box-shadow:0 0 12px rgba(255,43,214,.5)}
 .btn small{display:block;font-size:10px;color:#9d93c9;margin-top:3px}
-.row{display:flex;gap:10px;justify-content:center;margin-top:14px}
-.row .btn{padding:12px 18px;font-size:14px}
+.row{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.row .btn{padding:12px 16px;font-size:13px}
+.pips{display:flex;gap:4px;justify-content:center;margin:8px 0}
+.pips span{width:18px;height:8px;border-radius:2px;background:#241c46;border:1px solid #3a2f6e}
+.pips span.f{background:#ff2bd6;border-color:#ff2bd6;box-shadow:0 0 6px #ff2bd6}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px;text-align:left;margin:8px auto;max-width:300px;color:#d6d0f5}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hud"><span id="lvl"></span><span id="grav"></span><span>FUEL</span><div id="fuelbar"><div id="fuel"></div></div><span id="cargo"></span><span id="spd"></span></div>
 <div id="msg"></div>
+<canvas id="mini" width="264" height="198"></canvas>
+<button id="hangarBtn">HANGAR</button>
 <div id="side"><button id="zin">+</button><button id="zout">-</button><button id="menuBtn">&#9776;</button></div>
 
 <div class="ov" id="menu"><div class="card">
 <h1>ORE HAULER</h1>
-<p>One button. Your ship spins on its own. Hold to stop the spin and fire the engine the way you are pointing.</p>
-<p>Fly close to an ore pod to hook it on your tow line. Haul it back through the tunnels without smashing it into the rock. Swing it into the green beam at home to deliver.</p><p>Land slow and upright on a lit pad. Land anywhere else and your rig falls over.</p>
-<p>Green pad is home. Amber pads refuel.</p>
+<p>One button. The ship spins on its own. Hold to stop the spin and fire the engine the way you point.</p>
+<p>Fly near an ore pod to hook it on your tow line. Do not smash it into the rock. Swing it into the green beam at home to deliver. Land slow and upright on a lit pad.</p>
+<button class="btn big" id="careerBtn">CAREER<small id="careerSub"></small></button>
+<h3>CHALLENGES</h3>
 <div class="grid" id="levels"></div>
 </div></div>
 
 <div class="ov" id="result"><div class="card">
 <h2 id="rTitle"></h2>
 <p id="rText"></p>
-<div class="row"><button class="btn" id="rMain"></button><button class="btn" id="rMenu">Levels</button></div>
+<div class="row"><button class="btn" id="rMain"></button><button class="btn" id="rMenu">Menu</button></div>
 </div></div>
+
+<div class="ov" id="hangar"><div class="card" id="hcard"></div></div>
 
 <script>
 (function(){
 "use strict";
-const LEVELS=[
- {name:"Open Sky",g:15,hue:220,
-  rooms:[[-900,-700,1800,1000]],
-  tubes:[],
-  pads:[{x1:-50,x2:50,y:300,t:"home"},{x1:560,x2:660,y:300,t:"fuel"}],
-  ore:[[-480,-180],[430,-330],[0,-520]]},
- {name:"First Light",g:30,hue:300,
-  rooms:[[0,0,360,240],[760,40,320,220]],
-  tubes:[[330,120,800,120,55]],
-  pads:[{x1:130,x2:230,y:240,t:"home"}],
-  ore:[[560,120],[900,150],[1000,110]]},
- {name:"Drift",g:0,hue:190,
-  rooms:[[0,0,320,240],[640,-420,320,260],[1260,-420,260,260]],
+const CHALLENGES=[
+ {name:"Open Sky",g:15,hue:220,rooms:[[-900,-700,1800,1000]],tubes:[],
+  pads:[{x1:-50,x2:50,y:300,t:"home"},{x1:560,x2:660,y:300,t:"fuel"}],ore:[[-480,-180],[430,-330],[0,-520]]},
+ {name:"First Light",g:30,hue:300,rooms:[[0,0,360,240],[760,40,320,220]],tubes:[[330,120,800,120,55]],
+  pads:[{x1:130,x2:230,y:240,t:"home"}],ore:[[560,120],[900,150],[1000,110]]},
+ {name:"Drift",g:0,hue:190,rooms:[[0,0,320,240],[640,-420,320,260],[1260,-420,260,260]],
   tubes:[[290,100,700,-200,50],[900,-300,1300,-300,50]],
-  pads:[{x1:110,x2:210,y:240,t:"home"}],
-  ore:[[500,-54],[800,-300],[1100,-300],[1420,-290]]},
- {name:"The Well",g:45,hue:30,
-  rooms:[[0,0,340,220],[380,640,420,220]],
-  tubes:[[300,170,520,170,50],[520,170,520,700,55]],
-  pads:[{x1:120,x2:220,y:220,t:"home"},{x1:640,x2:740,y:860,t:"fuel"}],
-  ore:[[520,430],[450,760],[720,730]]},
- {name:"Zero Maze",g:0,hue:140,
-  rooms:[[0,0,300,220],[760,740,320,240]],
+  pads:[{x1:110,x2:210,y:240,t:"home"}],ore:[[500,-54],[800,-300],[1100,-300],[1420,-290]]},
+ {name:"Up and Over",g:30,hue:170,hooked:true,rooms:[[0,0,300,220],[1450,150,350,250]],
+  tubes:[[250,100,600,100,55],[600,100,600,-500,55],[600,-500,1100,-500,55],[1100,-500,1100,300,55],[1100,300,1500,300,55]],
+  pads:[{x1:100,x2:200,y:220,t:"start"},{x1:1570,x2:1670,y:400,t:"home"}],ore:[[205,200]]},
+ {name:"The Well",g:45,hue:30,rooms:[[0,0,340,220],[380,640,420,220]],tubes:[[300,170,520,170,50],[520,170,520,700,55]],
+  pads:[{x1:120,x2:220,y:220,t:"home"},{x1:640,x2:740,y:860,t:"fuel"}],ore:[[520,430],[450,760],[720,730]]},
+ {name:"Sawtooth",g:40,hue:20,hooked:true,rooms:[[0,0,300,220],[1750,-150,350,300]],
+  tubes:[[250,110,600,-200,55],[600,-200,900,200,55],[900,200,1200,-200,55],[1200,-200,1500,200,55],[1500,200,1800,0,55]],
+  pads:[{x1:100,x2:200,y:220,t:"start"},{x1:1870,x2:1970,y:150,t:"home"}],ore:[[205,200]]},
+ {name:"Zero Maze",g:0,hue:140,rooms:[[0,0,300,220],[760,740,320,240]],
   tubes:[[280,110,600,110,45],[600,110,600,500,45],[600,500,200,500,45],[200,500,200,850,45],[200,850,800,850,45]],
-  pads:[{x1:100,x2:200,y:220,t:"home"},{x1:870,x2:970,y:980,t:"fuel"}],
-  ore:[[440,110],[600,310],[400,500],[200,680],[500,850],[960,820]]},
- {name:"Heavy Ore",g:70,hue:350,
-  rooms:[[0,0,360,260],[40,-760,500,300],[960,-760,320,300]],
+  pads:[{x1:100,x2:200,y:220,t:"home"},{x1:870,x2:970,y:980,t:"fuel"}],ore:[[440,110],[600,310],[400,500],[200,680],[500,850],[960,820]]},
+ {name:"Needle",g:0,hue:280,hooked:true,rooms:[[0,0,300,220],[1650,-150,300,300]],
+  tubes:[[280,110,700,110,40],[700,110,700,600,40],[700,600,1300,600,40],[1300,600,1300,0,40],[1300,0,1700,0,40]],
+  pads:[{x1:100,x2:200,y:220,t:"start"},{x1:1750,x2:1850,y:150,t:"home"}],ore:[[205,200]]},
+ {name:"Heavy Ore",g:70,hue:350,rooms:[[0,0,360,260],[40,-760,500,300],[960,-760,320,300]],
   tubes:[[180,40,180,-500,55],[500,-610,1000,-610,50]],
-  pads:[{x1:130,x2:230,y:260,t:"home"},{x1:1070,x2:1170,y:-460,t:"fuel"}],
-  ore:[[180,-260],[150,-620],[430,-680],[1180,-690]]},
- {name:"Lattice",g:20,hue:260,
-  rooms:[[0,0,320,240],[650,-650,300,280],[650,560,300,260],[1260,0,320,240]],
+  pads:[{x1:130,x2:230,y:260,t:"home"},{x1:1070,x2:1170,y:-460,t:"fuel"}],ore:[[180,-260],[150,-620],[430,-680],[1180,-690]]},
+ {name:"Lattice",g:20,hue:260,rooms:[[0,0,320,240],[650,-650,300,280],[650,560,300,260],[1260,0,320,240]],
   tubes:[[300,120,800,120,50],[800,120,800,-400,50],[800,120,800,600,50],[800,120,1300,120,50]],
   pads:[{x1:110,x2:210,y:240,t:"home"},{x1:1380,x2:1480,y:240,t:"fuel"},{x1:760,x2:860,y:820,t:"fuel"}],
   ore:[[550,120],[800,-160],[760,-520],[800,360],[740,700],[1060,120],[1460,90]]}
 ];
-
-const SPIN=2.6, ACC=190, ROPE=58, PODM=.9, PODSAFE=75, GRAB=34, BURN=7, SAFE=45, TILT=0.38, FOOT=13;
+const CAREER={name:"Frontier",g:22,hue:250,
+ rooms:[[-600,-300,1200,500],[-2400,-2600,4800,2000],[1450,-250,700,600],[2850,300,600,500],[2900,1450,700,400],
+  [-2000,250,700,450],[-2300,1250,900,350],[-700,1450,500,300],[0,750,800,400]],
+ tubes:[[0,-250,0,-700,120],[550,0,1500,0,70],[2100,100,2900,500,60],[3200,750,3200,1500,55],
+  [-550,50,-1400,400,65],[-1900,600,-1900,1300,55],[-1450,1450,-900,1100,50],[-900,1100,-500,1500,50],
+  [-250,1600,100,1100,50],[300,150,300,800,60]],
+ pads:[{x1:-60,x2:60,y:200,t:"home"},{x1:900,x2:1000,y:-600,t:"fuel"},{x1:1750,x2:1850,y:350,t:"fuel"},
+  {x1:3200,x2:3300,y:1850,t:"fuel"},{x1:-1700,x2:-1600,y:700,t:"fuel"},{x1:-2000,x2:-1900,y:1600,t:"fuel"},{x1:500,x2:600,y:1150,t:"fuel"}],
+ caveSpawns:[[1000,0,1],[-1000,235,1],[1800,0,2],[2000,-150,2],[3000,450,3],[3300,600,3],[3200,1100,4],[3000,1600,5],[3450,1550,5],
+  [-1800,400,2],[-1500,350,2],[-1900,950,3],[-2200,1400,4],[-1600,1350,4],[-900,1100,4],[-450,1600,5],[200,900,3],[650,1000,3],[300,500,2]]
+};
+const SHIPS=[
+ {name:"Sparrow",col:"#ff2bd6",acc:190,fuel:100,safe:45,line:75,hitch:1},
+ {name:"Mule",col:"#ffb800",acc:215,fuel:140,safe:50,line:90,hitch:2},
+ {name:"Heron",col:"#00e5ff",acc:240,fuel:180,safe:55,line:105,hitch:2},
+ {name:"Leviathan",col:"#2bff9a",acc:270,fuel:230,safe:60,line:120,hitch:3}];
+const UPG=[
+ {k:"fuel",a:25,n:"Bigger fuel tank",d:"+25 fuel"},{k:"acc",a:12,n:"Thruster tune",d:"+12 thrust"},
+ {k:"safe",a:6,n:"Soft landing gear",d:"+6 safe landing speed"},{k:"line",a:12,n:"Braided tow line",d:"+12 pod impact tolerance"},
+ {k:"hitch",a:1,n:"Cargo hitch",d:"+1 pod in tow"},
+ {k:"fuel",a:25,n:"Aux fuel cells",d:"+25 fuel"},{k:"acc",a:12,n:"Afterburner ring",d:"+12 thrust"},
+ {k:"safe",a:6,n:"Shock struts",d:"+6 safe landing speed"},{k:"line",a:12,n:"Damped winch",d:"+12 pod impact tolerance"},
+ {k:"hitch",a:1,n:"Twin hitch",d:"+1 pod in tow"}];
+const VALCOL=["","#00e5ff","#ff2bd6","#ffb800","#2bff9a","#d9c8ff"];
+const SPIN=2.6, ROPE=58, PODM=.9, GRAB=34, FOOT=13, BURN=7, TILT=.38;
 const HULL=[[0,-17],[-12,8],[12,8],[-12,FOOT],[12,FOOT]];
 const LASER=["#ff2bd6","#00e5ff","#ffb800","#7a5cff"];
 const cv=document.getElementById("c"), ctx=cv.getContext("2d");
 const $=id=>document.getElementById(id);
-let dpr=1, W=0, H=0, zoomMul=1, scale=1;
-let pod=null, L, li=0, ship, cam, ore, cargo, deposited, fuel, state="menu", particles=[], tris=[], dust=[];
-let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0;
+const mini=$("mini"), mctx=mini.getContext("2d");
+let dpr=1,W=0,H=0,zoomMul=1,scale=1;
+let mode="challenge", L, li=0, ship, cam, ore=[], chain=[], deposited=0, fuel=100, ST, shipK=0, shipUp=0;
+let state="menu", particles=[], tris=[], dust=[], spawns=[], mmImg=null, mmB=null;
+let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0, spawnT=0;
 const pointers=new Set(); let keyThrust=false;
 const thrusting=()=>pointers.size>0||keyThrust;
 
-let save={unlocked:1,best:{}};
-try{const s=JSON.parse(localStorage.getItem("orehauler_v1")); if(s&&s.unlocked) save=s;}catch(e){}
-function store(){try{localStorage.setItem("orehauler_v1",JSON.stringify(save));}catch(e){}}
+let save={unlocked:1,best:{},career:{bank:0,ship:0,up:[0,0,0,0],seen:1,total:0}};
+try{const s=JSON.parse(localStorage.getItem("orehauler_v2"));if(s&&s.career)save=s;}catch(e){}
+function store(){try{localStorage.setItem("orehauler_v2",JSON.stringify(save));}catch(e){}}
 
 function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 const norm=a=>Math.atan2(Math.sin(a),Math.cos(a));
-
 function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1;const l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));const ex=x1+dx*t-px,ey=y1+dy*t-py;return Math.sqrt(ex*ex+ey*ey);}
+function inPoly(x,y,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const xi=p[i][0],yi=p[i][1],xj=p[j][0],yj=p[j][1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c;}return c;}
 function inside(x,y){
- for(const r of L.rooms){if(x>=r[0]-.01&&x<=r[0]+r[2]+.01&&y>=r[1]-.01&&y<=r[1]+r[3]+.01)return true;}
- for(const t of L.tubes){if(segDist(x,y,t[0],t[1],t[2],t[3])<=t[4])return true;}
- return false;
+ let ok=false;
+ for(const r of L.rooms){if(x>=r[0]-.01&&x<=r[0]+r[2]+.01&&y>=r[1]-.01&&y<=r[1]+r[3]+.01){ok=true;break;}}
+ if(!ok)for(const t of L.tubes){if(segDist(x,y,t[0],t[1],t[2],t[3])<=t[4]){ok=true;break;}}
+ if(!ok)return false;
+ for(const r of L.rocks){const dx=x-r.cx,dy=y-r.cy;if(dx*dx+dy*dy<r.r2&&inPoly(x,y,r.pts))return false;}
+ return true;
 }
+function clear(x,y,m){if(!inside(x,y))return false;for(let k=0;k<8;k++){const a=k*.785;if(!inside(x+Math.cos(a)*m,y+Math.sin(a)*m))return false;}return true;}
 function hull(){const c=Math.cos(ship.a),s=Math.sin(ship.a);return HULL.map(p=>({x:ship.x+p[0]*c-p[1]*s,y:ship.y+p[0]*s+p[1]*c}));}
+const homePad=()=>L.pads.find(p=>p.t==="home");
+const startPad=()=>L.pads[0];
 
-function buildWorld(){
- let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+function statsFor(k,n){const b=SHIPS[k];const s={acc:b.acc,fuel:b.fuel,safe:b.safe,line:b.line,hitch:b.hitch};for(let i=0;i<n;i++){const u=UPG[i];s[u.k]+=u.a;}return s;}
+const upCost=(k,i)=>Math.round((3+i*2)*(1+k*.9));
+
+function bounds(){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
  for(const r of L.rooms){x0=Math.min(x0,r[0]);y0=Math.min(y0,r[1]);x1=Math.max(x1,r[0]+r[2]);y1=Math.max(y1,r[1]+r[3]);}
  for(const t of L.tubes){x0=Math.min(x0,t[0]-t[4],t[2]-t[4]);y0=Math.min(y0,t[1]-t[4],t[3]-t[4]);x1=Math.max(x1,t[0]+t[4],t[2]+t[4]);y1=Math.max(y1,t[1]+t[4],t[3]+t[4]);}
- x0-=900;y0-=900;x1+=900;y1+=900;
- const R=rng(li*977+13), cell=120, cols=Math.ceil((x1-x0)/cell), rows=Math.ceil((y1-y0)/cell);
- const pts=[];
+ return{x0,y0,x1,y1};}
+
+function buildWorld(seed){
+ const b=bounds(),x0=b.x0-900,y0=b.y0-900,x1=b.x1+900,y1=b.y1+900;
+ const R=rng(seed), cell=120, cols=Math.ceil((x1-x0)/cell), rows=Math.ceil((y1-y0)/cell), pts=[];
  for(let r=0;r<=rows;r++){pts[r]=[];for(let c=0;c<=cols;c++){const j=(r>0&&r<rows&&c>0&&c<cols)?1:0;pts[r][c]={x:x0+c*cell+(R()-.5)*cell*.7*j,y:y0+r*cell+(R()-.5)*cell*.7*j};}}
  tris=[];
- const tri=(a,b,c)=>{const h=L.hue+(R()-.5)*60, l=6+R()*9, s=35+R()*30;tris.push({p:[a,b,c],col:"hsl("+h.toFixed(0)+","+s.toFixed(0)+"%,"+l.toFixed(0)+"%)",bx0:Math.min(a.x,b.x,c.x),bx1:Math.max(a.x,b.x,c.x),by0:Math.min(a.y,b.y,c.y),by1:Math.max(a.y,b.y,c.y)});};
- for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const a=pts[r][c],b=pts[r][c+1],d=pts[r+1][c],e=pts[r+1][c+1];if(R()<.5){tri(a,b,e);tri(a,e,d);}else{tri(a,b,d);tri(b,e,d);}}
- dust=[];
- for(let i=0;i<9000&&dust.length<520;i++){const x=x0+R()*(x1-x0),y=y0+R()*(y1-y0);if(inside(x,y))dust.push({x,y,s:.6+R()*1.8,h:L.hue+(R()-.5)*160,p:R()*6});}
+ const tri=(a,b2,c)=>{const h=L.hue+(R()-.5)*60,l=6+R()*9,s=35+R()*30;tris.push({p:[a,b2,c],col:"hsl("+h.toFixed(0)+","+s.toFixed(0)+"%,"+l.toFixed(0)+"%)",bx0:Math.min(a.x,b2.x,c.x),bx1:Math.max(a.x,b2.x,c.x),by0:Math.min(a.y,b2.y,c.y),by1:Math.max(a.y,b2.y,c.y)});};
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const a=pts[r][c],b2=pts[r][c+1],d=pts[r+1][c],e=pts[r+1][c+1];if(R()<.5){tri(a,b2,e);tri(a,e,d);}else{tri(a,b2,d);tri(b2,e,d);}}
+ dust=[];const want=Math.min(1600,Math.max(400,(b.x1-b.x0)*(b.y1-b.y0)/16000));
+ for(let i=0;i<want*12&&dust.length<want;i++){const x=b.x0+R()*(b.x1-b.x0),y=b.y0+R()*(b.y1-b.y0);if(inside(x,y))dust.push({x,y,s:.6+R()*1.8,h:L.hue+(R()-.5)*160,p:R()*6});}
 }
 
-function loadLevel(i,showMenu){
- li=i;L=LEVELS[i];
- const home=L.pads[0];
- ship={x:(home.x1+home.x2)/2,y:home.y-FOOT,vx:0,vy:0,a:0};
- cargo=0;deposited=0;fuel=100;elapsed=0;particles=[];exploded=false;resultShown=false;
- ore=L.ore.map(o=>({x:o[0],y:o[1],vx:0,vy:0,got:false}));pod=null;
- buildWorld();
+function makeRocks(){
+ const R=rng(4242);L.rocks=[];
+ for(let i=0;i<400&&L.rocks.length<24;i++){
+  const cx=-2200+R()*4400,cy=-2450+R()*1650,r=50+R()*95;
+  if(Math.hypot(cx,cy+650)<380||Math.hypot(cx-950,cy+600)<320)continue;
+  if(cy+r>-640)continue;
+  if(L.rocks.some(o=>Math.hypot(o.cx-cx,o.cy-cy)<o.r+r+140))continue;
+  const n=7+Math.floor(R()*4),p=[],cols=[];
+  for(let k=0;k<n;k++){const a=k/n*Math.PI*2+(R()-.5)*.4,rr=r*(.75+R()*.3);p.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr]);cols.push("hsl("+(L.hue+(R()-.5)*70).toFixed(0)+","+(30+R()*30).toFixed(0)+"%,"+(9+R()*12).toFixed(0)+"%)");}
+  L.rocks.push({cx,cy,r:r*1.1,r2:r*r*1.25,pts:p,cols});
+ }
+}
+function makeSpawns(){
+ spawns=CAREER.caveSpawns.map(s=>({x:s[0],y:s[1],v:s[2]})).filter(s=>clear(s.x,s.y,16));
+ const R=rng(777);
+ for(let i=0;i<600&&spawns.length<CAREER.caveSpawns.length+22;i++){
+  const x=-2250+R()*4500,y=-2500+R()*1800;
+  if(Math.hypot(x,y+650)<300)continue;
+  if(clear(x,y,40)&&!spawns.some(s=>Math.hypot(s.x-x,s.y-y)<220))spawns.push({x,y,v:1});
+ }
+}
+function buildMinimap(){
+ const b=bounds(),w=mini.width,h=mini.height,pad=8,s=Math.min((w-pad*2)/(b.x1-b.x0),(h-pad*2)/(b.y1-b.y0));
+ mmB={x0:b.x0,y0:b.y0,s,ox:pad+((w-pad*2)-(b.x1-b.x0)*s)/2,oy:pad+((h-pad*2)-(b.y1-b.y0)*s)/2};
+ const c=document.createElement("canvas");c.width=w;c.height=h;const g=c.getContext("2d");
+ g.translate(mmB.ox,mmB.oy);g.scale(s,s);g.translate(-b.x0,-b.y0);
+ g.fillStyle="rgba(122,92,255,.55)";g.strokeStyle="rgba(122,92,255,.55)";g.lineCap="round";
+ for(const r of L.rooms)g.fillRect(r[0],r[1],r[2],r[3]);
+ for(const t of L.tubes){g.lineWidth=t[4]*2;g.beginPath();g.moveTo(t[0],t[1]);g.lineTo(t[2],t[3]);g.stroke();}
+ g.fillStyle="#06040f";for(const r of L.rocks){g.beginPath();r.pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.fill();}
+ mmImg=c;
+}
+
+function resetRun(){
+ const sp=startPad();
+ ship={x:(sp.x1+sp.x2)/2,y:sp.y-FOOT,vx:0,vy:0,a:0};
+ chain=[];fuel=ST.fuel;particles=[];exploded=false;resultShown=false;state="landed";
  cam={x:ship.x,y:ship.y};
- state=showMenu?"menu":"landed";
- $("result").style.display="none";
- if(!showMenu){$("menu").style.display="none";toast("Hold to launch");}
+ $("result").style.display="none";$("menu").style.display="none";$("hangar").style.display="none";
+}
+function loadChallenge(i){
+ mode="challenge";li=i;L=CHALLENGES[i];L.rocks=[];shipK=0;shipUp=0;ST=statsFor(0,0);
+ deposited=0;elapsed=0;
+ ore=L.ore.map(o=>({x:o[0],y:o[1],vx:0,vy:0,v:1,got:false}));
+ buildWorld(i*977+13);resetRun();
+ if(L.hooked){chain=[ore[0]];toast("Pod already hooked. Haul it to the finish");}else toast("Hold to launch");
+ $("mini").style.display="none";
+}
+function loadCareer(){
+ mode="career";L=CAREER;
+ if(!L.rocks){makeRocks();}
+ if(!spawns.length)makeSpawns();
+ buildWorld(99);buildMinimap();
+ applyShip();
+ ore=[];for(let i=0;i<10;i++)spawnPod(true);
+ spawnT=0;resetRun();toast("Find ore. Haul it home. Land home for the hangar");
+ $("mini").style.display="block";
+}
+function applyShip(){const c=save.career;shipK=c.ship;shipUp=c.up[shipK];ST=statsFor(shipK,shipUp);fuel=ST.fuel;}
+function spawnPod(any){
+ const free=spawns.filter(s=>!ore.some(o=>o.sp===s)&&(any||!ship||Math.hypot(s.x-ship.x,s.y-ship.y)>450));
+ if(!free.length)return;
+ const s=free[Math.floor(Math.random()*free.length)];
+ ore.push({x:s.x,y:s.y,vx:0,vy:0,v:s.v,sp:s,got:false,born:time});
 }
 
 let toastT=null;
-function toast(t){const m=$("msg");m.textContent=t;m.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>m.style.opacity=0,1700);}
+function toast(t){const m=$("msg");m.textContent=t;m.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>m.style.opacity=0,2000);}
 
 /* audio */
 let AC=null,thrGain=null,noiseBuf=null;
 function initAudio(){
  if(AC){if(AC.state==="suspended")AC.resume();return;}
- try{
-  AC=new(window.AudioContext||window.webkitAudioContext)();
-  noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);
-  const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const src=AC.createBufferSource();src.buffer=noiseBuf;src.loop=true;
-  const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=520;
-  thrGain=AC.createGain();thrGain.gain.value=0;
-  src.connect(f);f.connect(thrGain);thrGain.connect(AC.destination);src.start();
+ try{AC=new(window.AudioContext||window.webkitAudioContext)();
+  noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const src=AC.createBufferSource();src.buffer=noiseBuf;src.loop=true;const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=520;
+  thrGain=AC.createGain();thrGain.gain.value=0;src.connect(f);f.connect(thrGain);thrGain.connect(AC.destination);src.start();
  }catch(e){AC=null;}
 }
-function beep(freqs,dur,type,vol){
- if(!AC)return;
- freqs.forEach((fq,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||"square";o.frequency.value=fq;const t=AC.currentTime+i*dur;g.gain.setValueAtTime(vol||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02);});
-}
-function boom(){
- if(!AC)return;
- const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=900;const g=AC.createGain();const t=AC.currentTime;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+1);
-}
+function beep(freqs,dur,type,vol){if(!AC)return;freqs.forEach((fq,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||"square";o.frequency.value=fq;const t=AC.currentTime+i*dur;g.gain.setValueAtTime(vol||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02);});}
+function boom(){if(!AC)return;const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=900;const g=AC.createGain();const t=AC.currentTime;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+1);}
 
 /* game logic */
 function land(pad){
- state="landed";ship.vx=0;ship.vy=0;ship.a=0;ship.y=pad.y-FOOT;fuel=100;
+ state="landed";ship.vx=0;ship.vy=0;ship.a=0;ship.y=pad.y-FOOT;fuel=ST.fuel;
  if(pad.t==="home"){
-  toast(deposited>=ore.length?"All ore home":"Home. Refueled");beep([520,780],.08,"triangle");
-  if(deposited>=ore.length){state="won";wonT=0;
-   const b=save.best[li];if(!b||elapsed<b)save.best[li]=elapsed;
-   save.unlocked=Math.max(save.unlocked,Math.min(LEVELS.length,li+2));store();}
- }else{toast("Fuel station. Refueled");beep([440,660],.08,"triangle");}
+  beep([520,780],.08,"triangle");
+  if(mode==="career"){toast("Home. Refueled. Hangar open");}
+  else{
+   toast(deposited>=ore.length?"Haul complete":"Home. Refueled");
+   if(deposited>=ore.length&&!chain.length){state="won";wonT=0;
+    const b=save.best[li];if(!b||elapsed<b)save.best[li]=elapsed;
+    save.unlocked=Math.max(save.unlocked,Math.min(CHALLENGES.length,li+2));store();}
+  }
+ }else{toast(pad.t==="start"?"Start pad. Refueled":"Fuel station. Refueled");beep([440,660],.08,"triangle");}
 }
 function crash(reason,tip){
  state="crash";crashT=0;crashTip=tip;tipDir=norm(ship.a)>=0?1:-1;exploded=false;ship.vx=0;ship.vy=0;
- $("rText").textContent=reason;
- if(!tip)explode();
+ $("rText").textContent=reason;if(!tip)explode();
 }
 function explode(at){
  at=at||ship;if(at===ship)exploded=true;boom();
@@ -188,39 +276,48 @@ function explode(at){
   particles.push({x:at.x,y:at.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1.4+Math.random(),max:2.4,col:LASER[i%4],shard:true,r:Math.random()*6,vr:(Math.random()-.5)*12,s:3+Math.random()*5});}
 }
 function checkHit(){
- const pts=hull();
- let out=false;for(const p of pts)if(!inside(p.x,p.y)){out=true;break;}
+ const pts=hull();let out=false;for(const p of pts)if(!inside(p.x,p.y)){out=true;break;}
  if(!out)return false;
- const sp=Math.hypot(ship.vx,ship.vy), tilt=Math.abs(norm(ship.a)), fy=ship.y+FOOT;
+ const sp=Math.hypot(ship.vx,ship.vy),tilt=Math.abs(norm(ship.a)),fy=ship.y+FOOT;
  const pad=L.pads.find(p=>ship.x>=p.x1-6&&ship.x<=p.x2+6&&Math.abs(fy-p.y)<14);
- if(pad){
-  const fits=ship.x-12>=pad.x1-8&&ship.x+12<=pad.x2+8;
-  if(tilt<TILT&&sp<SAFE&&fits){land(pad);return true;}
-  if(sp>=SAFE)crash("Came in too hot. Touch down slower.",true);
+ if(pad){const fits=ship.x-12>=pad.x1-8&&ship.x+12<=pad.x2+8;
+  if(tilt<TILT&&sp<ST.safe&&fits){land(pad);return true;}
+  if(sp>=ST.safe)crash("Came in too hot. Touch down slower.",true);
   else if(tilt>=TILT)crash("Landed crooked and tipped over. Come down upright.",true);
   else crash("Hung off the edge of the pad and fell over.",true);
-  return true;
- }
- const noseIn=inside(pts[0].x,pts[0].y), feetOut=!inside(pts[3].x,pts[3].y)||!inside(pts[4].x,pts[4].y);
- if(feetOut&&noseIn&&tilt<.7&&sp<SAFE+25){crash("Rough rock is no landing pad. Your rig fell over.",true);return true;}
+  return true;}
+ const noseIn=inside(pts[0].x,pts[0].y),feetOut=!inside(pts[3].x,pts[3].y)||!inside(pts[4].x,pts[4].y);
+ if(feetOut&&noseIn&&tilt<.7&&sp<ST.safe+25){crash("Rough rock is no landing pad. Your rig fell over.",true);return true;}
  crash("Hull hit the rock.",false);return true;
 }
 function podOut(o){if(!inside(o.x,o.y))return true;for(let k=0;k<4;k++){const a=k*Math.PI/2+.785;if(!inside(o.x+Math.cos(a)*8,o.y+Math.sin(a)*8))return true;}return false;}
+function deliverChain(){
+ const n=chain.length,val=chain.reduce((s,o)=>s+o.v,0);
+ for(const o of chain){o.got=true;for(let i=0;i<14;i++){const a=Math.random()*6.28;particles.push({x:o.x,y:o.y,vx:Math.cos(a)*110,vy:Math.sin(a)*110,life:.6,max:.6,col:"#2bff9a"});}}
+ beep([660,880,1320],.09,"triangle",.07);
+ if(mode==="career"){ore=ore.filter(o=>!chain.includes(o));save.career.bank+=val;save.career.total+=n;store();toast("+"+val+" ore banked. Bank "+save.career.bank);}
+ else{deposited+=n;toast(deposited>=ore.length?"All ore delivered. Land home":"Pod delivered "+deposited+"/"+ore.length);}
+ chain=[];
+}
 function podStep(h,fixed){
- const o=pod,px=o.x,py=o.y;
- o.vy+=L.g*h;o.vx*=.999;o.vy*=.999;o.x+=o.vx*h;o.y+=o.vy*h;
- const dx=o.x-ship.x,dy=o.y-ship.y,d=Math.hypot(dx,dy);
- if(d>ROPE){const nx=dx/d,ny=dy/d,c=d-ROPE,ws=fixed?0:PODM/(1+PODM),wp=1-ws;
-  ship.x+=nx*c*ws;ship.y+=ny*c*ws;o.x-=nx*c*wp;o.y-=ny*c*wp;
-  const rv=(o.vx-ship.vx)*nx+(o.vy-ship.vy)*ny;
-  if(rv>0){ship.vx+=nx*rv*ws;ship.vy+=ny*rv*ws;o.vx-=nx*rv*wp;o.vy-=ny*rv*wp;}}
- if(podOut(o)){const sp=Math.hypot(o.vx,o.vy);
-  if(sp>PODSAFE){crash("Cargo pod smashed into the rock. Keep the swing under control.",false);explode(o);pod=null;o.got=true;o.lost=true;return true;}
-  o.x=px;o.y=py;o.vx*=-.2;o.vy*=-.2;}
- const hp=L.pads[0];
- if(o.x>hp.x1&&o.x<hp.x2&&o.y>hp.y-95&&o.y<hp.y){o.got=true;pod=null;deposited++;beep([660,880,1320],.09,"triangle",.07);
-  toast(deposited>=ore.length?"All ore delivered. Land home":"Pod delivered "+deposited+"/"+ore.length);
-  for(let i=0;i<18;i++){const a=Math.random()*6.28;particles.push({x:o.x,y:o.y,vx:Math.cos(a)*110,vy:Math.sin(a)*110,life:.6,max:.6,col:"#00e676"});}}
+ const prev=chain.map(o=>[o.x,o.y]);
+ for(const o of chain){o.vy+=L.g*h;o.vx*=.999;o.vy*=.999;o.x+=o.vx*h;o.y+=o.vy*h;}
+ for(let it=0;it<2;it++)for(let j=0;j<chain.length;j++){
+  const a=j?chain[j-1]:ship,b=chain[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);
+  if(d<=ROPE||d===0)continue;
+  const nx=dx/d,ny=dy/d,c=d-ROPE,wa=j?.5:(fixed?0:PODM/(1+PODM)),wb=1-wa;
+  a.x+=nx*c*wa;a.y+=ny*c*wa;b.x-=nx*c*wb;b.y-=ny*c*wb;
+  const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+  if(rv>0&&it===0){a.vx+=nx*rv*wa;a.vy+=ny*rv*wa;b.vx-=nx*rv*wb;b.vy-=ny*rv*wb;}
+ }
+ for(let j=0;j<chain.length;j++){const o=chain[j];
+  if(podOut(o)){const sp=Math.hypot(o.vx,o.vy);
+   if(sp>ST.line){explode(o);o.got=true;
+    if(mode==="career")ore=ore.filter(p=>!chain.includes(p));
+    chain=[];crash("Cargo pod smashed into the rock. Keep the swing under control.",false);return true;}
+   o.x=prev[j][0];o.y=prev[j][1];o.vx*=-.2;o.vy*=-.2;}}
+ const hp=homePad();
+ if(chain.some(o=>o.x>hp.x1&&o.x<hp.x2&&o.y>hp.y-95&&o.y<hp.y))deliverChain();
  return false;
 }
 function beamLock(){
@@ -228,108 +325,134 @@ function beamLock(){
  for(const p of L.pads)if(ship.x>p.x1-8&&ship.x<p.x2+8&&ship.y>p.y-95&&ship.y<p.y)return true;
  return false;
 }
+function tryHook(){
+ if(chain.length>=ST.hitch)return;
+ const tail=chain.length?chain[chain.length-1]:ship;
+ for(const o of ore){if(o.got||chain.includes(o))continue;
+  if(Math.hypot(o.x-ship.x,o.y-ship.y)<GRAB||Math.hypot(o.x-tail.x,o.y-tail.y)<GRAB){
+   o.vx=ship.vx*.5;o.vy=ship.vy*.5;chain.push(o);beep([990,1480],.06,"square",.05);
+   toast("Pod hooked"+(ST.hitch>1?" "+chain.length+"/"+ST.hitch:""));return;}}
+}
 function update(dt){
  time+=dt;
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}
-  if(p.shard){p.vy+=L.g*dt;p.vx*=.995;p.vy*=.995;p.r+=p.vr*dt;}else{p.vx*=.97;p.vy*=.97;}
-  p.x+=p.vx*dt;p.y+=p.vy*dt;}
+  if(p.shard){p.vy+=L.g*dt;p.vx*=.995;p.vy*=.995;p.r+=p.vr*dt;}else{p.vx*=.97;p.vy*=.97;}p.x+=p.vx*dt;p.y+=p.vy*dt;}
+ if(mode==="career"){spawnT+=dt;if(spawnT>12){spawnT=0;if(ore.filter(o=>!o.got).length<10){spawnPod(false);}}}
  const th=thrusting()&&fuel>0;
  if(state==="landed"||state==="fly")elapsed+=dt;
- if(state==="landed"&&pod){const N=3;for(let k=0;k<N&&state==="landed";k++)podStep(dt/N,true);}
+ if(state==="landed"&&chain.length){const N=3;for(let k=0;k<N&&state==="landed";k++)podStep(dt/N,true);}
  if(state==="landed"&&th){state="fly";ship.y-=2;}
  if(state==="fly"){
   const N=3,h=dt/N;
   for(let k=0;k<N&&state==="fly";k++){
    const lock=beamLock();
    if(!th){if(lock)ship.a-=norm(ship.a)*Math.min(1,7*h);else ship.a+=SPIN*h;}
-   if(th){const acc=ACC;ship.vx+=Math.sin(ship.a)*acc*h;ship.vy-=Math.cos(ship.a)*acc*h;fuel=Math.max(0,fuel-BURN*h);
+   if(th){ship.vx+=Math.sin(ship.a)*ST.acc*h;ship.vy-=Math.cos(ship.a)*ST.acc*h;fuel=Math.max(0,fuel-BURN*h);
     if(Math.random()<.9){const c=Math.cos(ship.a),s=Math.sin(ship.a),tx=ship.x-11*s,ty=ship.y+11*c,v=130+Math.random()*80,sp=(Math.random()-.5)*60;
      particles.push({x:tx,y:ty,vx:ship.vx-Math.sin(ship.a)*v+c*sp,vy:ship.vy+Math.cos(ship.a)*v+s*sp,life:.45,max:.45,col:LASER[(Math.random()*3)|0]});}}
    ship.vy+=L.g*h;ship.x+=ship.vx*h;ship.y+=ship.vy*h;
    if(checkHit())break;
-   if(pod){if(podStep(h,false))break;}
-   else for(const o of ore){if(!o.got&&Math.hypot(o.x-ship.x,o.y-ship.y)<GRAB){pod=o;o.vx=ship.vx*.5;o.vy=ship.vy*.5;beep([990,1480],.06,"square",.05);toast("Pod hooked");break;}}
+   if(chain.length&&podStep(h,false))break;
+   tryHook();
   }
   if(fuel<=0&&thrusting()&&Math.random()<.02)toast("Out of fuel");
  }
  if(state==="crash"){
   crashT+=dt;
   if(crashTip&&!exploded){const target=tipDir*1.75;ship.a+=(target-norm(ship.a))*Math.min(1,5*dt);ship.y+=8*dt;if(crashT>.6)explode();}
-  if(crashT>1.5&&!resultShown){resultShown=true;$("rTitle").textContent="Wrecked";$("rMain").textContent="Retry";$("result").style.display="flex";}
+  if(crashT>1.5&&!resultShown){resultShown=true;
+   if(mode==="career"){for(const o of chain)o.got=true;ore=ore.filter(o=>!chain.includes(o));chain=[];}
+   $("rTitle").textContent="Wrecked";$("rMain").textContent=mode==="career"?"Relaunch":"Retry";$("result").style.display="flex";}
  }
- if(state==="won"){wonT+=dt;if(wonT>.9&&!resultShown){resultShown=true;$("rTitle").textContent="Haul Complete";
-  $("rText").textContent="All "+ore.length+" ore home in "+elapsed.toFixed(1)+"s. Best "+save.best[li].toFixed(1)+"s.";
-  $("rMain").textContent=li<LEVELS.length-1?"Next Level":"Play Again";$("result").style.display="flex";}}
+ if(state==="won"){wonT+=dt;if(wonT>.9&&!resultShown){resultShown=true;$("rTitle").textContent="Challenge Clear";
+  $("rText").textContent=CHALLENGES[li].name+" done in "+elapsed.toFixed(1)+"s. Best "+save.best[li].toFixed(1)+"s.";
+  $("rMain").textContent=li<CHALLENGES.length-1?"Next":"Play Again";$("result").style.display="flex";}}
  const f=1-Math.exp(-4*dt);cam.x+=(ship.x-cam.x)*f;cam.y+=(ship.y-cam.y)*f;
  if(AC&&thrGain)thrGain.gain.setTargetAtTime(state==="fly"&&th?.16:0,AC.currentTime,.03);
+ const atHome=mode==="career"&&state==="landed"&&Math.abs(ship.y+FOOT-homePad().y)<2&&ship.x>homePad().x1&&ship.x<homePad().x2;
+ $("hangarBtn").style.display=atHome?"block":"none";$("mini").style.display=mode==="career"&&!atHome?"block":"none";
 }
 
 /* drawing */
-function drawCave(){
- const neon="hsl("+L.hue+",100%,60%)", led="hsl("+((L.hue+60)%360)+",100%,82%)";
- ctx.lineCap="butt";
+function drawCave(vx0,vx1,vy0,vy1){
+ const neon="hsl("+L.hue+",100%,60%)",led="hsl("+((L.hue+60)%360)+",100%,82%)";
  const pass=(w,a,col,dash)=>{ctx.globalAlpha=a;ctx.fillStyle=col;ctx.strokeStyle=col;
   if(dash){ctx.setLineDash(dash);ctx.lineDashOffset=-time*40;ctx.lineWidth=w/2;for(const r of L.rooms)ctx.strokeRect(r[0]-w/4,r[1]-w/4,r[2]+w/2,r[3]+w/2);}
   else for(const r of L.rooms)ctx.fillRect(r[0]-w/2,r[1]-w/2,r[2]+w,r[3]+w);
   for(const t of L.tubes){ctx.lineWidth=t[4]*2+w;ctx.beginPath();ctx.moveTo(t[0],t[1]);ctx.lineTo(t[2],t[3]);ctx.stroke();}
   ctx.setLineDash([]);};
- ctx.lineCap="round";
- pass(16,.07,neon);pass(7,.18,neon);pass(2.4,1,neon);
+ ctx.lineCap="round";pass(16,.07,neon);pass(7,.18,neon);pass(2.4,1,neon);
  ctx.lineCap="butt";pass(4.5,.95,led,[2,16]);ctx.lineCap="round";
- ctx.globalAlpha=1;
- const inner="#06040f";ctx.fillStyle=inner;ctx.strokeStyle=inner;
+ ctx.globalAlpha=1;const inner="#06040f";ctx.fillStyle=inner;ctx.strokeStyle=inner;
  for(const r of L.rooms)ctx.fillRect(r[0],r[1],r[2],r[3]);
  for(const t of L.tubes){ctx.lineWidth=t[4]*2;ctx.beginPath();ctx.moveTo(t[0],t[1]);ctx.lineTo(t[2],t[3]);ctx.stroke();}
- for(const d of dust){ctx.globalAlpha=.35+.45*Math.abs(Math.sin(time*1.3+d.p));ctx.fillStyle="hsl("+d.h.toFixed(0)+",100%,85%)";ctx.fillRect(d.x,d.y,d.s,d.s);}
+ for(const d of dust){if(d.x<vx0||d.x>vx1||d.y<vy0||d.y>vy1)continue;ctx.globalAlpha=.35+.45*Math.abs(Math.sin(time*1.3+d.p));ctx.fillStyle="hsl("+d.h.toFixed(0)+",100%,85%)";ctx.fillRect(d.x,d.y,d.s,d.s);}
  ctx.globalAlpha=1;
+ for(const r of L.rocks){if(r.cx+r.r<vx0||r.cx-r.r>vx1||r.cy+r.r<vy0||r.cy-r.r>vy1)continue;
+  const n=r.pts.length;
+  for(let i=0;i<n;i++){const a=r.pts[i],b=r.pts[(i+1)%n];ctx.fillStyle=r.cols[i];ctx.strokeStyle=r.cols[i];ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(r.cx,r.cy);ctx.lineTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.closePath();ctx.fill();ctx.stroke();}
+  ctx.beginPath();r.pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();
+  ctx.strokeStyle=neon;ctx.globalAlpha=.2;ctx.lineWidth=7;ctx.stroke();ctx.globalAlpha=1;ctx.lineWidth=1.4;ctx.stroke();
+  ctx.setLineDash([2,16]);ctx.lineDashOffset=-time*40;ctx.strokeStyle=led;ctx.lineWidth=2.2;ctx.stroke();ctx.setLineDash([]);}
 }
 function drawPads(){
  for(const p of L.pads){
-  const home=p.t==="home", col=home?"#00e676":"#ffb800", w=p.x2-p.x1, cx=(p.x1+p.x2)/2;
-  const g=ctx.createLinearGradient(0,p.y-95,0,p.y);
-  g.addColorStop(0,home?"rgba(0,230,118,0)":"rgba(255,184,0,0)");g.addColorStop(1,home?"rgba(0,230,118,.22)":"rgba(255,184,0,.22)");
+  const col=p.t==="home"?"#00e676":p.t==="start"?"#00c8ff":"#ffb800",rgb=p.t==="home"?"0,230,118":p.t==="start"?"0,200,255":"255,184,0",w=p.x2-p.x1,cx=(p.x1+p.x2)/2;
+  const g=ctx.createLinearGradient(0,p.y-95,0,p.y);g.addColorStop(0,"rgba("+rgb+",0)");g.addColorStop(1,"rgba("+rgb+",.22)");
   ctx.fillStyle=g;ctx.fillRect(p.x1,p.y-95,w,95);
   ctx.fillStyle="#120e24";ctx.strokeStyle=col;ctx.lineWidth=1;ctx.fillRect(p.x1,p.y-2,w,8);ctx.strokeRect(p.x1,p.y-2,w,8);
   const n=Math.floor(w/11);ctx.shadowColor=col;ctx.shadowBlur=10*dpr;
   for(let i=0;i<n;i++){const on=(i+Math.floor(time*8))%3===0;ctx.fillStyle=on?col:"#2e2650";ctx.fillRect(p.x1+5+i*(w-10)/(n-1)-2,p.y+.5,4,3);}
-  ctx.shadowBlur=0;ctx.fillStyle=col;ctx.font="bold 11px monospace";ctx.textAlign="center";ctx.fillText(home?"HOME":"FUEL",cx,p.y-100);
+  ctx.shadowBlur=0;ctx.fillStyle=col;ctx.font="bold 11px monospace";ctx.textAlign="center";
+  ctx.fillText(p.t==="home"?(mode==="career"||!L.hooked?"HOME":"FINISH"):p.t==="start"?"START":"FUEL",cx,p.y-100);
  }
 }
 function drawOre(){
- if(pod&&state!=="crash"){ctx.shadowColor="#ffb800";ctx.shadowBlur=10*dpr;ctx.strokeStyle="#ffb800";ctx.lineWidth=1.2;ctx.setLineDash(Math.hypot(pod.x-ship.x,pod.y-ship.y)<ROPE-2?[4,4]:[]);
-  ctx.beginPath();ctx.moveTo(ship.x,ship.y+6);ctx.lineTo(pod.x,pod.y);ctx.stroke();ctx.setLineDash([]);ctx.shadowBlur=0;}
- ore.forEach((o,i)=>{if(o.got)return;const col=i%2?"#ff2bd6":"#00e5ff",held=o===pod,bob=held?0:Math.sin(time*2+i)*3,r=held?Math.atan2(o.y-ship.y,o.x-ship.x):time*1.6+i;
-  if(!held){ctx.fillStyle=col;ctx.globalAlpha=.10;ctx.beginPath();ctx.arc(o.x,o.y,GRAB,0,6.283);ctx.fill();ctx.globalAlpha=1;}
-  ctx.save();ctx.translate(o.x,o.y+bob);ctx.rotate(r);ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.shadowColor=col;ctx.shadowBlur=10*dpr;ctx.beginPath();for(let k=0;k<6;k++){const a=k*1.047;ctx.lineTo(Math.cos(a)*12,Math.sin(a)*12);}ctx.closePath();ctx.fillStyle="#0d0a1e";ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.restore();
-  ctx.save();ctx.translate(o.x,o.y+bob);ctx.rotate(r);ctx.shadowColor=col;ctx.shadowBlur=18*dpr;
-  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(7,0);ctx.lineTo(0,9);ctx.lineTo(-7,0);ctx.closePath();ctx.fill();
-  ctx.shadowBlur=0;ctx.fillStyle="rgba(255,255,255,.75)";ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(7,0);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
-  ctx.restore();});
+ if(chain.length&&state!=="crash"){ctx.shadowColor="#ffb800";ctx.shadowBlur=10*dpr;ctx.strokeStyle="#ffb800";ctx.lineWidth=1.2;
+  let a=ship;for(const o of chain){const sx=a===ship?ship.x:a.x,sy=a===ship?ship.y+6:a.y;ctx.setLineDash(Math.hypot(o.x-a.x,o.y-a.y)<ROPE-2?[4,4]:[]);ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(o.x,o.y);ctx.stroke();a=o;}
+  ctx.setLineDash([]);ctx.shadowBlur=0;}
+ ore.forEach((o,i)=>{if(o.got)return;const col=VALCOL[o.v]||"#00e5ff",held=chain.includes(o),bob=held?0:Math.sin(time*2+i)*3,r=held?0:time*1.6+i,sz=10+o.v*1.5;
+  const fade=o.born!==undefined?Math.min(1,(time-o.born)/1.5):1;ctx.globalAlpha=fade;
+  if(!held){ctx.fillStyle=col;ctx.globalAlpha=.10*fade;ctx.beginPath();ctx.arc(o.x,o.y,GRAB,0,6.283);ctx.fill();ctx.globalAlpha=fade;}
+  ctx.save();ctx.translate(o.x,o.y+bob);
+  ctx.strokeStyle=col;ctx.lineWidth=1.2;ctx.shadowColor=col;ctx.shadowBlur=10*dpr;ctx.beginPath();for(let k=0;k<6;k++){const a=k*1.047;ctx.lineTo(Math.cos(a)*sz,Math.sin(a)*sz);}ctx.closePath();ctx.fillStyle="#0d0a1e";ctx.fill();ctx.stroke();
+  ctx.rotate(r);ctx.shadowBlur=18*dpr;ctx.fillStyle=col;const q=sz*.75;
+  ctx.beginPath();ctx.moveTo(0,-q);ctx.lineTo(q*.78,0);ctx.lineTo(0,q);ctx.lineTo(-q*.78,0);ctx.closePath();ctx.fill();
+  ctx.shadowBlur=0;ctx.fillStyle="rgba(255,255,255,.75)";ctx.beginPath();ctx.moveTo(0,-q);ctx.lineTo(q*.78,0);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
+  ctx.restore();
+  if(o.v>1){ctx.fillStyle=col;ctx.font="10px monospace";ctx.textAlign="center";ctx.fillText("x"+o.v,o.x,o.y-sz-6);}
+  ctx.globalAlpha=1;});
 }
 function poly(pts,fill,stroke,lw){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw||1;ctx.stroke();}}
 function drawShip(){
  if(state==="crash"&&exploded)return;
+ const acc=SHIPS[shipK].col;
  ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.a);ctx.lineCap="round";ctx.lineJoin="round";
- if(state==="fly"&&thrusting()&&fuel>0){const fl=14+Math.random()*10;ctx.shadowColor="#ff2bd6";ctx.shadowBlur=14*dpr;
-  poly([[-4,11],[4,11],[0,11+fl]],"#ff2bd6");poly([[-2.6,11],[2.6,11],[0,11+fl*.7]],"#ffb800");poly([[-1.2,11],[1.2,11],[0,11+fl*.4]],"#e0fbff");}
- const L1=[[-4,5],[-9,10],[-11,FOOT]];
+ const engines=shipK>=3?[-3.5,3.5]:[0];
+ if(state==="fly"&&thrusting()&&fuel>0){ctx.shadowColor=acc;ctx.shadowBlur=14*dpr;
+  for(const ex of engines){const fl=14+Math.random()*10,w=engines.length>1?.7:1;
+   poly([[ex-4*w,11],[ex+4*w,11],[ex,11+fl]],acc);poly([[ex-2.6*w,11],[ex+2.6*w,11],[ex,11+fl*.7]],"#ffb800");poly([[ex-1.2*w,11],[ex+1.2*w,11],[ex,11+fl*.4]],"#e0fbff");}}
  for(const sx of [-1,1]){
-  ctx.shadowBlur=0;ctx.strokeStyle="#b8b0ff";ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(L1[0][0]*sx,L1[0][1]);ctx.lineTo(L1[1][0]*sx,L1[1][1]);ctx.lineTo(L1[2][0]*sx,L1[2][1]);ctx.stroke();
+  ctx.shadowBlur=0;ctx.strokeStyle="#b8b0ff";ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(-4*sx,5);ctx.lineTo(-9*sx,10);ctx.lineTo(-11*sx,FOOT);ctx.stroke();
   ctx.beginPath();ctx.moveTo(-6*sx,8);ctx.lineTo(-9*sx,10);ctx.stroke();
   ctx.strokeStyle="#00e5ff";ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-13.5*sx,FOOT);ctx.lineTo(-8.5*sx,FOOT);ctx.stroke();
-  poly([[-5*sx,-1],[-12*sx,6],[-12*sx,9],[-5*sx,7]],"#1a1238","#7a5cff",1);
-  ctx.shadowColor="#00e5ff";ctx.shadowBlur=8*dpr;ctx.strokeStyle="#00e5ff";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-5*sx,-4);ctx.lineTo(-14*sx,6.5);ctx.stroke();
+  if(shipK>=2)poly([[-5*sx,-6],[-16*sx,6],[-15*sx,9],[-5*sx,7]],"#1a1238","#7a5cff",1);
+  else poly([[-5*sx,-1],[-12*sx,6],[-12*sx,9],[-5*sx,7]],"#1a1238","#7a5cff",1);
+  if(shipK>=1){poly([[-6.5*sx,-3],[-9*sx,-1],[-9*sx,5],[-6.5*sx,6]],"#241c46",acc,.9);}
+  ctx.shadowColor="#00e5ff";ctx.shadowBlur=8*dpr;ctx.strokeStyle="#00e5ff";ctx.lineWidth=1;ctx.beginPath();
+  if(shipK>=2){ctx.moveTo(-5*sx,-8);ctx.lineTo(-17*sx,6.5);}else{ctx.moveTo(-5*sx,-4);ctx.lineTo(-14*sx,6.5);}ctx.stroke();
  }
- ctx.shadowColor="#ff2bd6";ctx.shadowBlur=10*dpr;
- poly([[0,-17],[4,-9],[6,2],[4,8],[-4,8],[-6,2],[-4,-9]],"#140f2c","#ff2bd6",1.2);
+ ctx.shadowColor=acc;ctx.shadowBlur=10*dpr;
+ poly([[0,-17],[4,-9],[6,2],[4,8],[-4,8],[-6,2],[-4,-9]],"#140f2c",acc,1.2);
  ctx.shadowBlur=0;
- poly([[-3,8],[3,8],[4.5,11],[-4.5,11]],"#241c46","#ffb800",1);
- ctx.strokeStyle="#ff2bd6";ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(0,6);ctx.moveTo(-4,2);ctx.lineTo(4,2);ctx.stroke();
+ for(const ex of engines)poly([[ex-3,8],[ex+3,8],[ex+4.5,11],[ex-4.5,11]],"#241c46","#ffb800",1);
+ ctx.strokeStyle=acc;ctx.lineWidth=.8;ctx.beginPath();ctx.moveTo(0,-3);ctx.lineTo(0,6);ctx.moveTo(-4,2);ctx.lineTo(4,2);ctx.stroke();
+ for(let i=0;i<Math.ceil(shipUp/2);i++){ctx.fillStyle=(Math.floor(time*6)%5===i)?"#ffffff":acc;ctx.fillRect(-.7,-2+i*1.7,1.4,1);}
  ctx.shadowColor="#00e5ff";ctx.shadowBlur=10*dpr;poly([[0,-14],[2.6,-8],[0,-5.5],[-2.6,-8]],"#00e5ff");
  ctx.fillStyle="rgba(255,255,255,.8)";ctx.shadowBlur=0;ctx.fillRect(-.6,-12,1.2,3);
- const blink=Math.sin(time*6)>0;
- ctx.shadowBlur=10*dpr;ctx.shadowColor="#ff2b6a";ctx.fillStyle=blink?"#ff2b6a":"#4a1830";ctx.beginPath();ctx.arc(-12,7.5,1.4,0,6.283);ctx.fill();
- ctx.shadowColor="#2bff9a";ctx.fillStyle=blink?"#2b5a40":"#2bff9a";ctx.beginPath();ctx.arc(12,7.5,1.4,0,6.283);ctx.fill();
+ const blink=Math.sin(time*6)>0,wx=shipK>=2?15:12;
+ ctx.shadowBlur=10*dpr;ctx.shadowColor="#ff2b6a";ctx.fillStyle=blink?"#ff2b6a":"#4a1830";ctx.beginPath();ctx.arc(-wx,7.5,1.4,0,6.283);ctx.fill();
+ ctx.shadowColor="#2bff9a";ctx.fillStyle=blink?"#2b5a40":"#2bff9a";ctx.beginPath();ctx.arc(wx,7.5,1.4,0,6.283);ctx.fill();
  ctx.shadowBlur=0;ctx.restore();
 }
 function drawParticles(){
@@ -338,34 +461,80 @@ function drawParticles(){
   else ctx.fillRect(p.x-1.5,p.y-1.5,3,3);}
  ctx.globalAlpha=1;
 }
+function drawHomeArrow(){
+ if(mode!=="career")return;const hp=homePad(),hx=(hp.x1+hp.x2)/2,hy=hp.y-40;
+ const sx=W/2+(hx-cam.x)*scale,sy=H/2+(hy-cam.y)*scale,m=40;
+ if(sx>m&&sx<W-m&&sy>m+60&&sy<H-m)return;
+ const a=Math.atan2(sy-H/2,sx-W/2),rx=W/2-m,ry=H/2-m-30,t=Math.min(Math.abs(rx/Math.cos(a)),Math.abs(ry/Math.sin(a)));
+ const px=W/2+Math.cos(a)*t,py=H/2+15+Math.sin(a)*t;
+ ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.shadowColor="#2bff9a";ctx.shadowBlur=10*dpr;ctx.fillStyle="#2bff9a";
+ ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-6,-7);ctx.lineTo(-3,0);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();
+}
 function draw(){
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#030208";ctx.fillRect(0,0,W,H);
  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*(W/2-cam.x*scale),dpr*(H/2-cam.y*scale));
  const vx0=cam.x-W/2/scale-20,vx1=cam.x+W/2/scale+20,vy0=cam.y-H/2/scale-20,vy1=cam.y+H/2/scale+20;
  ctx.lineWidth=1;ctx.lineJoin="round";
  for(const t of tris){if(t.bx1<vx0||t.bx0>vx1||t.by1<vy0||t.by0>vy1)continue;ctx.fillStyle=t.col;ctx.strokeStyle=t.col;ctx.beginPath();ctx.moveTo(t.p[0].x,t.p[0].y);ctx.lineTo(t.p[1].x,t.p[1].y);ctx.lineTo(t.p[2].x,t.p[2].y);ctx.closePath();ctx.fill();ctx.stroke();}
- drawCave();drawPads();drawOre();drawParticles();drawShip();
+ drawCave(vx0,vx1,vy0,vy1);drawPads();drawOre();drawParticles();drawShip();
+ ctx.setTransform(dpr,0,0,dpr,0,0);drawHomeArrow();
+}
+let miniT=0;
+function drawMini(dt){
+ if(mode!=="career"||!mmImg)return;miniT+=dt;if(miniT<.15)return;miniT=0;
+ mctx.clearRect(0,0,mini.width,mini.height);mctx.drawImage(mmImg,0,0);
+ const P=(x,y)=>[mmB.ox+(x-mmB.x0)*mmB.s,mmB.oy+(y-mmB.y0)*mmB.s];
+ for(const o of ore){if(o.got)continue;const p=P(o.x,o.y);mctx.fillStyle=VALCOL[o.v];mctx.fillRect(p[0]-2,p[1]-2,4,4);}
+ const hp=homePad(),h=P((hp.x1+hp.x2)/2,hp.y);mctx.fillStyle="#2bff9a";mctx.fillRect(h[0]-4,h[1]-2,8,3);
+ const s=P(ship.x,ship.y);mctx.fillStyle=Math.floor(time*4)%2?"#ffffff":SHIPS[shipK].col;mctx.beginPath();mctx.arc(s[0],s[1],3.5,0,6.283);mctx.fill();
 }
 let hudT=0;
 function hud(dt){
  hudT+=dt;if(hudT<.1)return;hudT=0;
- $("lvl").textContent=(li+1)+". "+L.name;
+ if(mode==="career"){$("lvl").textContent=SHIPS[shipK].name+" "+shipUp+"/10";$("cargo").textContent="BANK "+save.career.bank+"  TOW "+chain.length+"/"+ST.hitch;}
+ else{$("lvl").textContent=(li+1)+". "+L.name;$("cargo").textContent=(chain.length?"POD HOOKED, ":"")+deposited+"/"+ore.length+" home";}
  $("grav").textContent="G "+(L.g/10).toFixed(1);
- $("fuel").style.width=fuel.toFixed(0)+"%";
- $("cargo").textContent=(pod?"POD HOOKED, ":"")+deposited+"/"+ore.length+" home";
- const sp=Math.hypot(ship.vx,ship.vy);const e=$("spd");e.textContent="SPD "+sp.toFixed(0);e.style.color=sp<SAFE?"#2bff9a":"#ff2b6a";
+ $("fuel").style.width=Math.round(fuel/ST.fuel*100)+"%";
+ const sp=Math.hypot(ship.vx,ship.vy),e=$("spd");e.textContent="SPD "+sp.toFixed(0);e.style.color=sp<ST.safe?"#2bff9a":"#ff2b6a";
+}
+
+/* hangar */
+function openHangar(){
+ pointers.clear();keyThrust=false;
+ const c=save.career,k=c.ship,n=c.up[k],s=statsFor(k,n),sh=SHIPS[k];
+ let h="<h2>HANGAR</h2><p>Bank: "+c.bank+" ore</p>";
+ h+="<h3>"+sh.name.toUpperCase()+"</h3><div class='pips'>";
+ for(let i=0;i<10;i++)h+="<span class='"+(i<n?"f":"")+"'></span>";
+ h+="</div><div class='stat'><span>Thrust "+s.acc+"</span><span>Fuel "+s.fuel+"</span><span>Safe landing "+s.safe+"</span><span>Pod tolerance "+s.line+"</span><span>Tow pods "+s.hitch+"</span><span>Upgrades "+n+"/10</span></div>";
+ if(n<10){const u=UPG[n],cost=upCost(k,n);
+  h+="<p>Next: "+u.n+" ("+u.d+")</p><button class='btn big' id='buyBtn' "+(c.bank<cost?"disabled":"")+">BUY FOR "+cost+" ORE</button>";}
+ else h+="<p>"+sh.name+" is fully built.</p>";
+ h+="<h3>FLEET</h3><div class='grid'>";
+ SHIPS.forEach((S,i)=>{if(i<c.seen)h+="<button class='btn"+(i===k?" on":"")+"' data-ship='"+i+"'>"+S.name+"<small>"+c.up[i]+"/10 upgrades</small></button>";
+  else h+="<button class='btn lock'>? ? ?<small>Undiscovered</small></button>";});
+ h+="</div>";
+ const total=c.up.reduce((a,b)=>a+b,0);
+ h+="<p>Fleet progress "+total+"/40"+(total>=40?". Fleet complete.":"")+"</p>";
+ h+="<div class='row'><button class='btn' id='hClose'>Launch Bay</button></div>";
+ $("hcard").innerHTML=h;$("hangar").style.display="flex";
+ const b=$("buyBtn");if(b)b.onclick=()=>{const cost=upCost(k,n);if(c.bank<cost)return;c.bank-=cost;c.up[k]++;beep([523,659,784,1047],.07,"triangle",.07);
+  let note="";if(c.up[k]===10&&c.seen===k+1&&k<3){c.seen++;note="Long range scan found a new ship: "+SHIPS[k+1].name;}
+  store();applyShip();openHangar();if(note)toast(note);};
+ $("hcard").querySelectorAll("[data-ship]").forEach(el=>el.onclick=()=>{c.ship=+el.dataset.ship;store();applyShip();openHangar();});
+ $("hClose").onclick=()=>{$("hangar").style.display="none";};
 }
 
 function resize(){dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;scale=Math.min(W,H)/430*zoomMul;}
 window.addEventListener("resize",resize);
 
 function buildMenu(){
+ const c=save.career;$("careerSub").textContent="Bank "+c.bank+" ore | Fleet "+c.up.reduce((a,b)=>a+b,0)+"/40";
  const g=$("levels");g.innerHTML="";
- LEVELS.forEach((lv,i)=>{const b=document.createElement("button");const open=i<save.unlocked;b.className="btn"+(open?"":" lock");
+ CHALLENGES.forEach((lv,i)=>{const b=document.createElement("button");const open=i<save.unlocked;b.className="btn"+(open?"":" lock");
   b.innerHTML=(i+1)+". "+lv.name+"<small>G "+(lv.g/10).toFixed(1)+(save.best[i]?" | "+save.best[i].toFixed(1)+"s":"")+"</small>";
-  b.onclick=()=>{if(!open)return;initAudio();loadLevel(i,false);};g.appendChild(b);});
+  b.onclick=()=>{if(!open)return;initAudio();loadChallenge(i);};g.appendChild(b);});
 }
-function openMenu(){pointers.clear();keyThrust=false;buildMenu();$("result").style.display="none";$("menu").style.display="flex";state="menu";}
+function openMenu(){pointers.clear();keyThrust=false;buildMenu();$("result").style.display="none";$("hangar").style.display="none";$("menu").style.display="flex";state="menu";}
 
 cv.addEventListener("pointerdown",e=>{e.preventDefault();initAudio();pointers.add(e.pointerId);});
 window.addEventListener("pointerup",e=>pointers.delete(e.pointerId));
@@ -375,16 +544,19 @@ window.addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e
 window.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")keyThrust=false;});
 document.addEventListener("visibilitychange",()=>{pointers.clear();keyThrust=false;});
 $("zin").onclick=()=>{zoomMul=Math.min(3,zoomMul*1.2);resize();};
-$("zout").onclick=()=>{zoomMul=Math.max(.35,zoomMul/1.2);resize();};
-$("menuBtn").onclick=openMenu;
-$("rMenu").onclick=openMenu;
-$("rMain").onclick=()=>{initAudio();if(state==="won")loadLevel(li<LEVELS.length-1?li+1:li,false);else loadLevel(li,false);};
+$("zout").onclick=()=>{zoomMul=Math.max(.3,zoomMul/1.2);resize();};
+$("menuBtn").onclick=openMenu;$("rMenu").onclick=openMenu;
+$("hangarBtn").onclick=openHangar;
+$("careerBtn").onclick=()=>{initAudio();loadCareer();};
+$("rMain").onclick=()=>{initAudio();
+ if(mode==="career"){applyShip();resetRun();toast("Relaunched from home");}
+ else if(state==="won")loadChallenge(li<CHALLENGES.length-1?li+1:li);else loadChallenge(li);};
 
-resize();loadLevel(0,true);openMenu();
+resize();loadChallenge(0);openMenu();
 let last=performance.now();
 function frame(t){const dt=Math.min(.033,(t-last)/1000);last=t;
  if(state!=="menu")update(dt);else time+=dt;
- draw();hud(dt);requestAnimationFrame(frame);}
+ draw();hud(dt);drawMini(dt);requestAnimationFrame(frame);}
 requestAnimationFrame(frame);
 })();
 </script>
