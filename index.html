@@ -105,16 +105,16 @@ const CHALLENGES=[
  {name:"Sawtooth",g:40,hue:20,hooked:true,rooms:[[0,0,300,220],[1750,-150,350,300]],
   tubes:[[250,110,600,-200,55],[600,-200,900,200,55],[900,200,1200,-200,55],[1200,-200,1500,200,55],[1500,200,1800,0,55]],
   pads:[{x1:100,x2:200,y:220,t:"start"},{x1:1870,x2:1970,y:150,t:"home"}],ore:[[205,200]],pow:[[900,200,"grav"],[1500,200,"shield"]]},
- {name:"Zero Maze",g:0,hue:140,rooms:[[0,0,300,220],[760,740,320,240]],
+ {name:"Zero Maze",g:0,hue:140,aliens:true,rooms:[[0,0,300,220],[760,740,320,240]],
   tubes:[[280,110,600,110,45],[600,110,600,500,45],[600,500,200,500,45],[200,500,200,850,45],[200,850,800,850,45]],
   pads:[{x1:100,x2:200,y:220,t:"home"},{x1:870,x2:970,y:980,t:"fuel"}],ore:[[440,110],[600,310],[400,500],[200,680],[500,850],[960,820]],pow:[[600,110,"gyro"],[200,500,"surge"]]},
- {name:"Needle",g:0,hue:280,hooked:true,rooms:[[0,0,300,220],[1650,-150,300,300]],
+ {name:"Needle",g:0,hue:280,hooked:true,aliens:true,rooms:[[0,0,300,220],[1650,-150,300,300]],
   tubes:[[280,110,700,110,40],[700,110,700,600,40],[700,600,1300,600,40],[1300,600,1300,0,40],[1300,0,1700,0,40]],
   pads:[{x1:100,x2:200,y:220,t:"start"},{x1:1750,x2:1850,y:150,t:"home"}],ore:[[205,200]],pow:[[1000,600,"gyro"]]},
- {name:"Heavy Ore",g:70,hue:350,rooms:[[0,0,360,260],[40,-760,500,300],[960,-760,320,300]],
+ {name:"Heavy Ore",g:70,hue:350,aliens:true,rooms:[[0,0,360,260],[40,-760,500,300],[960,-760,320,300]],
   tubes:[[180,40,180,-500,55],[500,-610,1000,-610,50]],
   pads:[{x1:130,x2:230,y:260,t:"home"},{x1:1070,x2:1170,y:-460,t:"fuel"}],ore:[[180,-260],[150,-620],[430,-680],[1180,-690]],pow:[[300,-520,"grav"],[750,-610,"overdrive"]]},
- {name:"Lattice",g:20,hue:260,rooms:[[0,0,320,240],[650,-650,300,280],[650,560,300,260],[1260,0,320,240]],
+ {name:"Lattice",g:20,hue:260,aliens:true,rooms:[[0,0,320,240],[650,-650,300,280],[650,560,300,260],[1260,0,320,240]],
   tubes:[[300,120,800,120,50],[800,120,800,-400,50],[800,120,800,600,50],[800,120,1300,120,50]],
   pads:[{x1:110,x2:210,y:240,t:"home"},{x1:1380,x2:1480,y:240,t:"fuel"},{x1:760,x2:860,y:820,t:"fuel"}],
   ore:[[550,120],[800,-160],[760,-520],[800,360],[740,700],[1060,120],[1460,90]],pow:[[680,120,"magnet"],[860,700,"surge"]]},
@@ -122,7 +122,7 @@ const CHALLENGES=[
   pads:[{x1:330,x2:430,y:520,t:"start"},{x1:1500,x2:1620,y:520,t:"home"}],pile:[60,520],ore:[]},
  {name:"Rush Medium",run:"rush",board:"ore-hauler-rush-medium",g:30,hue:40,rooms:[[0,0,1900,620,"ice"]],tubes:[],
   pads:[{x1:330,x2:430,y:620,t:"start"},{x1:1700,x2:1820,y:620,t:"home"}],pile:[60,620],ore:[],rockDefs:[[800,420,110,0],[1150,170,110,0],[1450,450,90,0]]},
- {name:"Rush Hard",run:"rush",board:"ore-hauler-rush-hard",g:30,hue:330,rooms:[[0,0,620,520],[1500,-300,620,820]],
+ {name:"Rush Hard",run:"rush",aliens:true,board:"ore-hauler-rush-hard",g:30,hue:330,rooms:[[0,0,620,520],[1500,-300,620,820]],
   tubes:[[600,260,900,90,70],[900,90,1200,360,70],[1200,360,1520,220,70]],
   pads:[{x1:330,x2:430,y:520,t:"start"},{x1:1760,x2:1880,y:520,t:"home"}],pile:[50,520],ore:[],rockDefs:[[1810,80,65,.35],[1650,-150,50,-.5]]},
  {name:"Dodge Run",run:"dodge",board:"ore-hauler-dodge",noDeliver:true,g:20,hue:280,rooms:[[0,0,3200,700,"mud"]],tubes:[],
@@ -175,7 +175,7 @@ const mini=$("mini"), mctx=mini.getContext("2d");
 let dpr=1,W=0,H=0,zoomMul=1,scale=1;
 let crashV=[0,0], loose=[], mode="challenge", L, li=0, ship, cam, ore=[], chain=[], pows=[], fx={}, deposited=0, fuel=100, ST, PL, GEO, shipK=0, shipUp=0, padOn=null;
 let state="menu", particles=[], tris=[], dust=[], spawns=[], mmImg=null, mmB=null;
-let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0, spawnT=0, powT=0, thr=0, lowWarn=0, liftT=0, liftPad=null, rockGrace=0, perch=null, runStarted=false, hooks=0, lastRun=null, ground=null;
+let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0, spawnT=0, powT=0, thr=0, lowWarn=0, liftT=0, liftPad=null, rockGrace=0, perch=null, runStarted=false, hooks=0, lastRun=null, ground=null, alien=null, lasers=[], alienT=12;
 const pointers=new Set(); let keyThrust=false, rcsOn=false, keyRcs=false, rotL=false, rotR=false, keyL=false, keyR=false;
 const thrusting=()=>pointers.size>0||keyThrust;
 
@@ -266,7 +266,7 @@ function buildMinimap(){
 function resetRun(){
  const sp=startPad();
  ship={x:(sp.x1+sp.x2)/2,y:sp.y-FOOT*GEO.sy,vx:0,vy:0,a:0};
- chain=[];fuel=ST.fuel;particles=[];exploded=false;resultShown=false;state="landed";padOn=sp;fx={};thr=0;ground=null;perch=null;
+ chain=[];fuel=ST.fuel;particles=[];exploded=false;resultShown=false;state="landed";padOn=sp;fx={};thr=0;ground=null;perch=null;alien=null;lasers=[];alienT=mode==="career"?8:10;
  cam={x:ship.x,y:ship.y};
  $("result").style.display="none";$("menu").style.display="none";$("hangar").style.display="none";
 }
@@ -384,10 +384,28 @@ function shieldSave(prev){
 function crash(reason,tip){
  for(const o of chain){o.loose=true;loose.push(o);}chain=[];
  state="crash";crashT=0;crashTip=tip;tipDir=norm(ship.a)>=0?1:-1;exploded=false;crashV=[ship.vx,ship.vy];ship.vx=0;ship.vy=0;
- $("rText").textContent=reason;if(!tip)explode();
+ $("rText").textContent=reason;explode();
+}
+function breakShip(){
+ const iv=crashV,acc=SHIPS[shipK].col,sx=GEO.sx,yb=(GEO.sy/GEO.sx-1)*FOOT,c=Math.cos(ship.a),sn=Math.sin(ship.a);
+ const parts=[
+  {p:[[0,-17],[4,-9],[6,2],[6,2+yb],[4,8+yb],[-4,8+yb],[-6,2+yb],[-6,2],[-4,-9]],f:"#140f2c",s:acc},
+  {p:[[0,-14],[2.6,-8],[0,-5.5],[-2.6,-8]],f:PL.col,s:"#ffffff"},
+  {p:[[-5,-1+yb],[-12,6+yb],[-12,9+yb],[-5,7+yb]],f:"#1a1238",s:"#7a5cff"},
+  {p:[[5,-1+yb],[12,6+yb],[12,9+yb],[5,7+yb]],f:"#1a1238",s:"#7a5cff"},
+  {p:[[-3,8+yb],[3,8+yb],[4.5,11+yb],[-4.5,11+yb]],f:"#241c46",s:"#ffb800"},
+  {p:[[-4,5+yb],[-9,10+yb],[-11,FOOT+yb],[-13.5,FOOT+yb],[-13.5,FOOT+yb+1],[-8.5,FOOT+yb+1],[-8.5,10.5+yb],[-3.5,5.5+yb]],f:null,s:"#b8b0ff"},
+  {p:[[4,5+yb],[9,10+yb],[11,FOOT+yb],[13.5,FOOT+yb],[13.5,FOOT+yb+1],[8.5,FOOT+yb+1],[8.5,10.5+yb],[3.5,5.5+yb]],f:null,s:"#b8b0ff"},
+  {p:[[-5,-4+yb],[-14,6.5+yb],[-13,7+yb],[-4.5,-3.5+yb]],f:"#00e5ff",s:"#00e5ff"},
+  {p:[[5,-4+yb],[14,6.5+yb],[13,7+yb],[4.5,-3.5+yb]],f:"#00e5ff",s:"#00e5ff"}];
+ for(const P of parts){let cx=0,cy=0;P.p.forEach(q=>{cx+=q[0];cy+=q[1];});cx/=P.p.length;cy/=P.p.length;
+  const loc=P.p.map(q=>[(q[0]-cx)*sx,(q[1]-cy)*sx]),wx=ship.x+(cx*c-cy*sn)*sx,wy=ship.y+(cx*sn+cy*c)*sx;
+  const ox=wx-ship.x,oy=wy-ship.y,ol=Math.hypot(ox,oy)||1,kick=50+Math.random()*90,keep=.8+Math.random()*.3;
+  particles.push({part:true,pts:loc,f:P.f,s:P.s,x:wx,y:wy,vx:iv[0]*keep+ox/ol*kick+(Math.random()-.5)*40,vy:iv[1]*keep+oy/ol*kick+(Math.random()-.5)*40,r:ship.a,vr:(Math.random()-.5)*10,life:3.2,max:3.2,shard:true});}
+ for(let i=0;i<22;i++){const a=Math.random()*6.283,v=40+Math.random()*120;particles.push({x:ship.x,y:ship.y,vx:iv[0]*.7+Math.cos(a)*v,vy:iv[1]*.7+Math.sin(a)*v,life:.6+Math.random()*.5,max:1.1,col:Math.random()<.5?"#ffd400":"#ff5a2b"});}
 }
 function explode(at){
- at=at||ship;let iv=[at.vx||0,at.vy||0];if(at===ship){exploded=true;iv=crashV;}boom();
+ at=at||ship;let iv=[at.vx||0,at.vy||0];if(at===ship){exploded=true;boom();breakShip();return;}boom();
  for(let i=0;i<46;i++){const a=Math.random()*Math.PI*2,v=40+Math.random()*130,keep=.75+Math.random()*.35;
   particles.push({x:at.x,y:at.y,vx:iv[0]*keep+Math.cos(a)*v,vy:iv[1]*keep+Math.sin(a)*v,life:1.4+Math.random(),max:2.4,col:LASER[i%4],shard:true,r:Math.random()*6,vr:(Math.random()-.5)*12,s:3+Math.random()*5});}
 }
@@ -409,11 +427,14 @@ function unperch(push,msg){
 }
 function surfaceAt(x,y){for(const r of L.rooms){if(r[4]&&x>=r[0]&&x<=r[0]+r[2]&&Math.abs(y-(r[1]+r[3]))<6)return r[4];}return "rock";}
 const SURF={rock:{dec:70,msg:"On the rock. Slide to a stop"},ice:{dec:5,msg:"On ice! Barely any grip"},mud:{dec:900,msg:"Stuck in the mud"}};
-function touchGround(prev){
+function touchGround(prev){ // returns 'bounce' when the gear absorbs a hard touchdown
  const fx0=ship.x,sy=FOOT*GEO.sy;let lo=prev[1]+sy,hi=ship.y+sy;
  for(let k=0;k<8;k++){const m=(lo+hi)/2;if(inside(fx0,m))lo=m;else hi=m;}
  const fy=lo,t=surfaceAt(ship.x,fy),vy=ship.vy,vx=ship.vx;
- if(vy>ST.safe){crash("Came down too hard on bare ground.",true);return;}
+ if(vy>ST.safe*1.7){crash("Came down too hard on bare ground.",true);return;}
+ if(vy>ST.safe){ship.x=prev[0];ship.y=fy-sy-.5;ship.vy=-vy*.35;ship.vx*=.85;state="fly";liftT=.12;liftPad=null;
+  for(let q=0;q<8;q++)particles.push({x:ship.x+(Math.random()-.5)*24,y:fy-2,vx:(Math.random()-.5)*90,vy:-40-Math.random()*60,life:.4,max:.4,col:"#ffd400"});
+  beep([160,110],.05,"triangle",.05);return "bounce";}
  if(t==="mud"&&Math.abs(vx)>25){tipDir=vx>0?1:-1;crash("Dug into the mud and flipped over.",true);tipDir=vx>0?1:-1;return;}
  if(t==="rock"&&Math.abs(vx)>ST.safe*2){crash("Caught a rock at speed and flipped.",true);tipDir=vx>0?1:-1;return;}
  state="grounded";ground={y:fy,t};ship.y=fy-sy-.1;ship.vy=0;ship.a=0;
@@ -467,7 +488,7 @@ function checkHit(prev){
    }}}
  if(shieldSave(prev))return true;
  const noseIn=inside(pts[0].x,pts[0].y),feetOut=!inside(pts[3].x,pts[3].y)||!inside(pts[4].x,pts[4].y);
- if(feetOut&&noseIn&&tilt<PL.tilt){touchGround(prev);return true;}
+ if(feetOut&&noseIn&&tilt<PL.tilt+.12){return touchGround(prev)!=="bounce";}
  if(feetOut&&noseIn&&tilt<.75&&sp<ST.safe+25){crash("Touched down crooked and tipped over.",true);return true;}
  crash("Hull hit the rock.",false);return true;
 }
@@ -506,6 +527,61 @@ function podStep(h,fixed){
  return false;
 }
 function dropChain(){if(!chain.length)return;for(const o of chain){o.loose=true;o.noHook=time+1.5;loose.push(o);}chain=[];beep([600,300],.06,"square",.05);toast("Line released");}
+function aliensOn(){return mode==="career"?ship.y<-3500:!!L.aliens;}
+function alienStep(dt){
+ const live=state==="fly"||state==="landed"||state==="grounded"||state==="perched";
+ for(let i=lasers.length-1;i>=0;i--){const z=lasers[i];z.x+=z.vx*dt;z.y+=z.vy*dt;z.life-=dt;
+  const inn=inside(z.x,z.y);if(inn)z.ent=true;
+  if(z.life<=0||(z.ent&&!inn)){if(z.life>0)for(let q=0;q<5;q++)particles.push({x:z.x,y:z.y,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120,life:.3,max:.3,col:"#ff3b5c"});lasers.splice(i,1);continue;}
+  if(!live)continue;
+  let hitPod=-1;for(let j=0;j<chain.length;j++){if(Math.hypot(chain[j].x-z.x,chain[j].y-z.y)<13){hitPod=j;break;}}
+  if(hitPod>=0){const o=chain[hitPod];lasers.splice(i,1);explode(o);o.got=true;if(mode==="career")ore=ore.filter(p=>p!==o);
+   const rest=chain.slice(hitPod+1);for(const q of rest){q.loose=true;q.noHook=time+1.5;loose.push(q);}chain=chain.slice(0,hitPod);toast("Your ore took the laser!");continue;}
+  if(Math.hypot(ship.x-z.x,ship.y-z.y)<15*GEO.sx){lasers.splice(i,1);
+   if(fx.shield){delete fx.shield;toast("Shield blocked the laser");beep([300,200],.08,"sawtooth",.06);continue;}
+   if(state==="landed"||state==="grounded"||state==="perched"){state="fly";perch=null;ground=null;}
+   crashV=[ship.vx+z.vx*.15,ship.vy+z.vy*.15];crash("Vaporized by an alien raider.",false);continue;}
+ }
+ if(!live){return;}
+ if(!alien){if(!aliensOn())return;alienT-=dt;if(alienT>0)return;
+  const a=-Math.PI/2+(Math.random()-.5)*2.4,d=750;
+  let ha=a;for(let k=0;k<24;k++){const t=-Math.PI/2+(Math.random()-.5)*Math.PI*1.6;if(clear(ship.x+Math.cos(t)*215,ship.y+Math.sin(t)*215,26)){ha=t;break;}}
+  alien={x:ship.x+Math.cos(a)*d,y:ship.y+Math.sin(a)*d,ang:ha,phase:"in",t:0,shots:0,spin:0,ox:0,oy:0};
+  toast("Alien raider incoming!");if(AC){const o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.setValueAtTime(300,AC.currentTime);o.frequency.exponentialRampToValueAtTime(1400,AC.currentTime+.6);g.gain.setValueAtTime(.05,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.7);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.75);}
+  return;}
+ const A=alien;A.t+=dt;A.spin+=dt*4;
+ if(A.phase==="in"){const tx=ship.x+Math.cos(A.ang)*215,ty=ship.y+Math.sin(A.ang)*215,dx=tx-A.x,dy=ty-A.y,dd=Math.hypot(dx,dy);
+  const sp=Math.min(320,dd*3);A.x+=dx/(dd||1)*sp*dt;A.y+=dy/(dd||1)*sp*dt;if(dd<20||A.t>5){A.phase="charge";A.t=0;}}
+ else if(A.phase==="charge"){const tx=ship.x+Math.cos(A.ang)*215,ty=ship.y+Math.sin(A.ang)*215;A.x+=(tx-A.x)*Math.min(1,2*dt);A.y+=(ty-A.y)*Math.min(1,2*dt);
+  if(A.t>1.1){A.phase="fire";A.t=0;}}
+ else if(A.phase==="fire"){A.x+=(ship.x+Math.cos(A.ang)*215-A.x)*Math.min(1,dt);A.y+=(ship.y+Math.sin(A.ang)*215-A.y)*Math.min(1,dt);
+  if(A.t>A.shots*.28&&A.shots<3){const V=430,dx=ship.x-A.x,dy=ship.y-A.y,tf=Math.hypot(dx,dy)/V,ax=ship.x+ship.vx*tf*.8-A.x,ay=ship.y+ship.vy*tf*.8-A.y,l=Math.hypot(ax,ay)||1;
+   lasers.push({x:A.x,y:A.y,vx:ax/l*V,vy:ay/l*V,life:2.5});A.shots++;beep([1800,600],.05,"sawtooth",.04);}
+  if(A.shots>=3&&A.t>1){A.phase="out";A.t=0;const a=Math.atan2(A.y-ship.y,A.x-ship.x)+(Math.random()-.5)*.8;A.ox=Math.cos(a);A.oy=Math.sin(a);}}
+ else if(A.phase==="out"){const sp=200+A.t*700;A.x+=A.ox*sp*dt;A.y+=A.oy*sp*dt;if(A.t>2.5){alien=null;alienT=18+Math.random()*16;}}
+}
+function drawAlienArrow(){
+ if(!alien)return;const sx=W/2+(alien.x-cam.x)*scale,sy=H/2+(alien.y-cam.y)*scale,m=40;
+ if(sx>m&&sx<W-m&&sy>m+80&&sy<H-m)return;
+ const a=Math.atan2(sy-H/2,sx-W/2),rx=W/2-m,ry=H/2-m-40,t=Math.min(Math.abs(rx/Math.cos(a)),Math.abs(ry/Math.sin(a)));
+ const px=W/2+Math.cos(a)*t,py=H/2+20+Math.sin(a)*t,pulse=Math.floor(time*6)%2;
+ ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.shadowColor="#ff3b5c";ctx.shadowBlur=12*dpr;ctx.fillStyle=pulse?"#ff3b5c":"#ffd400";
+ ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-7,-9);ctx.lineTo(-3,0);ctx.lineTo(-7,9);ctx.closePath();ctx.fill();ctx.restore();
+}
+function drawAlien(){
+ for(const z of lasers){const l=Math.hypot(z.vx,z.vy)||1;ctx.strokeStyle="#ff3b5c";ctx.shadowColor="#ff3b5c";ctx.shadowBlur=12*dpr;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(z.x,z.y);ctx.lineTo(z.x-z.vx/l*22,z.y-z.vy/l*22);ctx.stroke();
+  ctx.strokeStyle="#ffffff";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(z.x,z.y);ctx.lineTo(z.x-z.vx/l*12,z.y-z.vy/l*12);ctx.stroke();ctx.shadowBlur=0;}
+ if(!alien)return;const A=alien;
+ if(A.phase==="charge"){ctx.strokeStyle="rgba(255,59,92,"+(.25+A.t*.5).toFixed(2)+")";ctx.lineWidth=1;ctx.setLineDash([6,8]);ctx.lineDashOffset=-time*60;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(ship.x,ship.y);ctx.stroke();ctx.setLineDash([]);}
+ ctx.save();ctx.translate(A.x,A.y);
+ const glow=A.phase==="charge"?A.t/1.1:0;
+ if(glow>0){ctx.fillStyle="rgba(255,59,92,"+(glow*.35).toFixed(2)+")";ctx.beginPath();ctx.arc(0,6,10+glow*18,0,6.283);ctx.fill();}
+ ctx.shadowColor="#2bff9a";ctx.shadowBlur=16*dpr;
+ ctx.fillStyle="#0d0a1e";ctx.strokeStyle="#2bff9a";ctx.lineWidth=1.4;ctx.beginPath();ctx.ellipse(0,0,26,8,0,0,6.283);ctx.fill();ctx.stroke();
+ ctx.shadowColor="#00e5ff";ctx.fillStyle="rgba(0,229,255,.55)";ctx.strokeStyle="#00e5ff";ctx.beginPath();ctx.ellipse(0,-4,10,9,0,Math.PI,0);ctx.fill();ctx.stroke();
+ ctx.shadowBlur=8*dpr;for(let k=0;k<6;k++){const a=A.spin+k*1.047,x=Math.cos(a)*20,y=Math.sin(a)*4;ctx.fillStyle=k%2?"#ff2bd6":"#ffd400";ctx.beginPath();ctx.arc(x,y+1,1.8,0,6.283);ctx.fill();}
+ ctx.shadowBlur=0;ctx.restore();
+}
 function looseStep(dt){
  if(!loose.length)return;
  const N=3,h=dt/N,g=L.g*(fx.grav?.3:1),hp=homePad();
@@ -572,6 +648,7 @@ function update(dt){
      particles.push({x:ship.x-Math.sign(ship.vx)*10*GEO.sx,y:G.y-2,vx:-ship.vx*(G.t==="rock"?.4:.1)+(Math.random()-.5)*40,vy:G.t==="ice"?-10-Math.random()*20:-40-Math.random()*80,life:.45,max:.45,col});}
     if(chain.length){const N=3;for(let k=0;k<N&&state==="grounded";k++)podStep(dt/N,true);}
     if(state==="grounded"&&want&&hasFuel){state="fly";liftT=.5;liftPad={x1:-1e9,x2:1e9,y:G.y};ground=null;ship.y-=2;runStarted=true;}}}}
+ alienStep(dt);
  if(liftT>0)liftT-=dt;
  if(rockGrace>0)rockGrace-=dt;
  for(const rk of L.rocks){rk.rot+=rk.w*dt;rockPts(rk);}
@@ -611,7 +688,7 @@ function update(dt){
  if(state==="crash"){
   crashT+=dt;
   if(crashTip&&!exploded){const target=tipDir*1.75;ship.a+=(target-norm(ship.a))*Math.min(1,5*dt);ship.y+=8*dt;if(crashT>.6)explode();}
-  if(crashT>1.5&&!resultShown){resultShown=true;
+  if(crashT>1.9&&!resultShown){resultShown=true;
    $("rBoard").innerHTML="";$("rTitle").textContent="Wrecked";$("rMain").textContent=mode==="career"?"Relaunch":"Retry";$("result").style.display="flex";}
  }
  if(state==="won"){wonT+=dt;if(wonT>.9&&!resultShown){resultShown=true;$("rTitle").textContent="Challenge Clear";
@@ -735,6 +812,7 @@ function drawShip(){
 }
 function drawParticles(){
  for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.col;
+  if(p.part){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.shadowColor=p.s;ctx.shadowBlur=8*dpr;ctx.globalAlpha=Math.min(1,p.life/.8);poly(p.pts,p.f,p.s,1.1);ctx.restore();ctx.shadowBlur=0;continue;}
   if(p.shard){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.shadowColor=p.col;ctx.shadowBlur=8*dpr;ctx.beginPath();ctx.moveTo(0,-p.s);ctx.lineTo(p.s*.8,p.s*.6);ctx.lineTo(-p.s*.8,p.s*.6);ctx.closePath();ctx.fill();ctx.restore();ctx.shadowBlur=0;}
   else ctx.fillRect(p.x-1.5,p.y-1.5,3,3);}
  ctx.globalAlpha=1;
@@ -754,8 +832,8 @@ function draw(){
  const vx0=cam.x-W/2/scale-20,vx1=cam.x+W/2/scale+20,vy0=cam.y-H/2/scale-20,vy1=cam.y+H/2/scale+20;
  ctx.lineWidth=1;ctx.lineJoin="round";
  for(const t of tris){if(t.bx1<vx0||t.bx0>vx1||t.by1<vy0||t.by0>vy1)continue;ctx.fillStyle=t.col;ctx.strokeStyle=t.col;ctx.beginPath();ctx.moveTo(t.p[0].x,t.p[0].y);ctx.lineTo(t.p[1].x,t.p[1].y);ctx.lineTo(t.p[2].x,t.p[2].y);ctx.closePath();ctx.fill();ctx.stroke();}
- drawCave(vx0,vx1,vy0,vy1);drawPads();drawPows();drawOre();drawParticles();drawShip();
- ctx.setTransform(dpr,0,0,dpr,0,0);drawHomeArrow();
+ drawCave(vx0,vx1,vy0,vy1);drawPads();drawPows();drawOre();drawParticles();drawShip();drawAlien();
+ ctx.setTransform(dpr,0,0,dpr,0,0);drawHomeArrow();drawAlienArrow();
 }
 let miniT=0;
 function drawMini(dt){
