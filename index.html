@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ore Hauler</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f5f2fc;font-family:ui-monospace,Menlo,Consolas,monospace;color:#2a2340;-webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+canvas{display:block;width:100vw;height:100vh;touch-action:none}
+#hud{position:fixed;left:8px;right:8px;top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 12px;background:rgba(255,255,255,.85);border:2px solid #ff2bd6;border-radius:12px;box-shadow:0 0 14px rgba(255,43,214,.35);font-size:12px;pointer-events:none;z-index:2}
+#fuelbar{width:70px;height:10px;border:1px solid #2a2340;border-radius:5px;overflow:hidden;background:#fff}
+#fuel{height:100%;width:100%;background:linear-gradient(90deg,#ffb800,#00e5a0)}
+#side{position:fixed;right:10px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:2}
+#side button{width:46px;height:46px;border-radius:10px;border:2px solid #00c8ff;background:#fff;font:inherit;font-size:20px;color:#2a2340;box-shadow:0 0 10px rgba(0,200,255,.4)}
+#msg{position:fixed;left:0;right:0;top:70px;text-align:center;font-size:15px;color:#2a2340;text-shadow:0 0 6px #fff,0 0 12px #fff;pointer-events:none;opacity:0;transition:opacity .3s;z-index:2}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(245,242,252,.86);z-index:5}
+.card{background:#fff;border:3px solid #ff2bd6;border-radius:16px;box-shadow:0 0 28px rgba(255,43,214,.35),0 0 60px rgba(0,229,255,.25);padding:20px;max-width:380px;width:86%;text-align:center}
+h1{margin:0 0 6px;font-size:32px;letter-spacing:3px;background:linear-gradient(90deg,#ff2bd6,#7a5cff,#00c8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{margin:0 0 6px;font-size:22px;color:#7a5cff}
+p{font-size:13px;line-height:1.5;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.btn{padding:11px 6px;border-radius:10px;border:2px solid #7a5cff;background:#fff;font:inherit;font-size:12px;color:#2a2340;box-shadow:0 0 8px rgba(122,92,255,.25)}
+.btn.lock{opacity:.3}
+.btn small{display:block;font-size:10px;color:#7a6f99;margin-top:3px}
+.row{display:flex;gap:10px;justify-content:center;margin-top:14px}
+.row .btn{padding:12px 18px;font-size:14px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud"><span id="lvl"></span><span id="grav"></span><span>FUEL</span><div id="fuelbar"><div id="fuel"></div></div><span id="cargo"></span><span id="spd"></span></div>
+<div id="msg"></div>
+<div id="side"><button id="zin">+</button><button id="zout">-</button><button id="menuBtn">&#9776;</button></div>
+
+<div class="ov" id="menu"><div class="card">
+<h1>ORE HAULER</h1>
+<p>One button. Your ship spins on its own. Hold to stop the spin and fire the engine the way you are pointing.</p>
+<p>Fly the tunnels, grab the glowing ore, bring it home. Land slow and upright on a lit pad. Land anywhere else and your rig falls over.</p>
+<p>Green pad is home. Amber pads refuel.</p>
+<div class="grid" id="levels"></div>
+</div></div>
+
+<div class="ov" id="result"><div class="card">
+<h2 id="rTitle"></h2>
+<p id="rText"></p>
+<div class="row"><button class="btn" id="rMain"></button><button class="btn" id="rMenu">Levels</button></div>
+</div></div>
+
+<script>
+(function(){
+"use strict";
+const LEVELS=[
+ {name:"First Light",g:30,hue:300,
+  rooms:[[0,0,360,240],[760,40,320,220]],
+  tubes:[[330,120,800,120,55]],
+  pads:[{x1:130,x2:230,y:240,t:"home"}],
+  ore:[[560,120],[900,150],[1000,110]]},
+ {name:"Drift",g:0,hue:190,
+  rooms:[[0,0,320,240],[640,-420,320,260],[1260,-420,260,260]],
+  tubes:[[290,100,700,-200,50],[900,-300,1300,-300,50]],
+  pads:[{x1:110,x2:210,y:240,t:"home"}],
+  ore:[[500,-54],[800,-300],[1100,-300],[1420,-290]]},
+ {name:"The Well",g:45,hue:30,
+  rooms:[[0,0,340,220],[380,640,420,220]],
+  tubes:[[300,170,520,170,50],[520,170,520,700,55]],
+  pads:[{x1:120,x2:220,y:220,t:"home"},{x1:640,x2:740,y:860,t:"fuel"}],
+  ore:[[520,430],[450,760],[720,730]]},
+ {name:"Zero Maze",g:0,hue:140,
+  rooms:[[0,0,300,220],[760,740,320,240]],
+  tubes:[[280,110,600,110,45],[600,110,600,500,45],[600,500,200,500,45],[200,500,200,850,45],[200,850,800,850,45]],
+  pads:[{x1:100,x2:200,y:220,t:"home"},{x1:870,x2:970,y:980,t:"fuel"}],
+  ore:[[440,110],[600,310],[400,500],[200,680],[500,850],[960,820]]},
+ {name:"Heavy Ore",g:70,hue:350,
+  rooms:[[0,0,360,260],[40,-760,500,300],[960,-760,320,300]],
+  tubes:[[180,40,180,-500,55],[500,-610,1000,-610,50]],
+  pads:[{x1:130,x2:230,y:260,t:"home"},{x1:1070,x2:1170,y:-460,t:"fuel"}],
+  ore:[[180,-260],[150,-620],[430,-680],[1180,-690]]},
+ {name:"Lattice",g:20,hue:260,
+  rooms:[[0,0,320,240],[650,-650,300,280],[650,560,300,260],[1260,0,320,240]],
+  tubes:[[300,120,800,120,50],[800,120,800,-400,50],[800,120,800,600,50],[800,120,1300,120,50]],
+  pads:[{x1:110,x2:210,y:240,t:"home"},{x1:1380,x2:1480,y:240,t:"fuel"},{x1:760,x2:860,y:820,t:"fuel"}],
+  ore:[[550,120],[800,-160],[760,-520],[800,360],[740,700],[1060,120],[1460,90]]}
+];
+
+const SPIN=2.6, ACC=150, BURN=7, SAFE=45, TILT=0.38, FOOT=13;
+const HULL=[[0,-15],[-9,6],[9,6],[-12,FOOT],[12,FOOT]];
+const LASER=["#ff2bd6","#00e5ff","#ffb800","#7a5cff"];
+const cv=document.getElementById("c"), ctx=cv.getContext("2d");
+const $=id=>document.getElementById(id);
+let dpr=1, W=0, H=0, zoomMul=1, scale=1;
+let L, li=0, ship, cam, ore, cargo, deposited, fuel, state="menu", particles=[], tris=[], dust=[];
+let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0;
+const pointers=new Set(); let keyThrust=false;
+const thrusting=()=>pointers.size>0||keyThrust;
+
+let save={unlocked:1,best:{}};
+try{const s=JSON.parse(localStorage.getItem("orehauler_v1")); if(s&&s.unlocked) save=s;}catch(e){}
+function store(){try{localStorage.setItem("orehauler_v1",JSON.stringify(save));}catch(e){}}
+
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const norm=a=>Math.atan2(Math.sin(a),Math.cos(a));
+
+function segDist(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1;const l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));const ex=x1+dx*t-px,ey=y1+dy*t-py;return Math.sqrt(ex*ex+ey*ey);}
+function inside(x,y){
+ for(const r of L.rooms){if(x>=r[0]-.01&&x<=r[0]+r[2]+.01&&y>=r[1]-.01&&y<=r[1]+r[3]+.01)return true;}
+ for(const t of L.tubes){if(segDist(x,y,t[0],t[1],t[2],t[3])<=t[4])return true;}
+ return false;
+}
+function hull(){const c=Math.cos(ship.a),s=Math.sin(ship.a);return HULL.map(p=>({x:ship.x+p[0]*c-p[1]*s,y:ship.y+p[0]*s+p[1]*c}));}
+
+function buildWorld(){
+ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+ for(const r of L.rooms){x0=Math.min(x0,r[0]);y0=Math.min(y0,r[1]);x1=Math.max(x1,r[0]+r[2]);y1=Math.max(y1,r[1]+r[3]);}
+ for(const t of L.tubes){x0=Math.min(x0,t[0]-t[4],t[2]-t[4]);y0=Math.min(y0,t[1]-t[4],t[3]-t[4]);x1=Math.max(x1,t[0]+t[4],t[2]+t[4]);y1=Math.max(y1,t[1]+t[4],t[3]+t[4]);}
+ x0-=900;y0-=900;x1+=900;y1+=900;
+ const R=rng(li*977+13), cell=120, cols=Math.ceil((x1-x0)/cell), rows=Math.ceil((y1-y0)/cell);
+ const pts=[];
+ for(let r=0;r<=rows;r++){pts[r]=[];for(let c=0;c<=cols;c++){const j=(r>0&&r<rows&&c>0&&c<cols)?1:0;pts[r][c]={x:x0+c*cell+(R()-.5)*cell*.7*j,y:y0+r*cell+(R()-.5)*cell*.7*j};}}
+ tris=[];
+ const tri=(a,b,c)=>{const h=L.hue+(R()-.5)*50, l=80+R()*10, s=40+R()*25;tris.push({p:[a,b,c],col:"hsl("+h.toFixed(0)+","+s.toFixed(0)+"%,"+l.toFixed(0)+"%)",bx0:Math.min(a.x,b.x,c.x),bx1:Math.max(a.x,b.x,c.x),by0:Math.min(a.y,b.y,c.y),by1:Math.max(a.y,b.y,c.y)});};
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const a=pts[r][c],b=pts[r][c+1],d=pts[r+1][c],e=pts[r+1][c+1];if(R()<.5){tri(a,b,e);tri(a,e,d);}else{tri(a,b,d);tri(b,e,d);}}
+ dust=[];
+ for(let i=0;i<4000&&dust.length<220;i++){const x=x0+R()*(x1-x0),y=y0+R()*(y1-y0);if(inside(x,y))dust.push({x,y,s:1+R()*2,h:L.hue+(R()-.5)*120,p:R()*6});}
+}
+
+function loadLevel(i,showMenu){
+ li=i;L=LEVELS[i];
+ const home=L.pads[0];
+ ship={x:(home.x1+home.x2)/2,y:home.y-FOOT,vx:0,vy:0,a:0};
+ cargo=0;deposited=0;fuel=100;elapsed=0;particles=[];exploded=false;resultShown=false;
+ ore=L.ore.map(o=>({x:o[0],y:o[1],got:false}));
+ buildWorld();
+ cam={x:ship.x,y:ship.y};
+ state=showMenu?"menu":"landed";
+ $("result").style.display="none";
+ if(!showMenu){$("menu").style.display="none";toast("Hold to launch");}
+}
+
+let toastT=null;
+function toast(t){const m=$("msg");m.textContent=t;m.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>m.style.opacity=0,1700);}
+
+/* audio */
+let AC=null,thrGain=null,noiseBuf=null;
+function initAudio(){
+ if(AC){if(AC.state==="suspended")AC.resume();return;}
+ try{
+  AC=new(window.AudioContext||window.webkitAudioContext)();
+  noiseBuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);
+  const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const src=AC.createBufferSource();src.buffer=noiseBuf;src.loop=true;
+  const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=520;
+  thrGain=AC.createGain();thrGain.gain.value=0;
+  src.connect(f);f.connect(thrGain);thrGain.connect(AC.destination);src.start();
+ }catch(e){AC=null;}
+}
+function beep(freqs,dur,type,vol){
+ if(!AC)return;
+ freqs.forEach((fq,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type||"square";o.frequency.value=fq;const t=AC.currentTime+i*dur;g.gain.setValueAtTime(vol||.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+.02);});
+}
+function boom(){
+ if(!AC)return;
+ const s=AC.createBufferSource();s.buffer=noiseBuf;const f=AC.createBiquadFilter();f.type="lowpass";f.frequency.value=900;const g=AC.createGain();const t=AC.currentTime;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.9);s.connect(f);f.connect(g);g.connect(AC.destination);s.start(t);s.stop(t+1);
+}
+
+/* game logic */
+function land(pad){
+ state="landed";ship.vx=0;ship.vy=0;ship.a=0;ship.y=pad.y-FOOT;fuel=100;
+ if(pad.t==="home"){
+  if(cargo>0){deposited+=cargo;toast("Delivered "+cargo+" ore");beep([660,880,1320],.09,"triangle",.07);cargo=0;}
+  else{toast("Home. Refueled");beep([520,780],.08,"triangle");}
+  if(deposited>=ore.length){state="won";wonT=0;
+   const b=save.best[li];if(!b||elapsed<b)save.best[li]=elapsed;
+   save.unlocked=Math.max(save.unlocked,Math.min(LEVELS.length,li+2));store();}
+ }else{toast("Fuel station. Refueled");beep([440,660],.08,"triangle");}
+}
+function crash(reason,tip){
+ state="crash";crashT=0;crashTip=tip;tipDir=norm(ship.a)>=0?1:-1;exploded=false;ship.vx=0;ship.vy=0;
+ $("rText").textContent=reason;
+ if(!tip)explode();
+}
+function explode(){
+ exploded=true;boom();
+ for(let i=0;i<46;i++){const a=Math.random()*Math.PI*2,v=60+Math.random()*200;
+  particles.push({x:ship.x,y:ship.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1.4+Math.random(),max:2.4,col:LASER[i%4],shard:true,r:Math.random()*6,vr:(Math.random()-.5)*12,s:3+Math.random()*5});}
+}
+function checkHit(){
+ const pts=hull();
+ let out=false;for(const p of pts)if(!inside(p.x,p.y)){out=true;break;}
+ if(!out)return false;
+ const sp=Math.hypot(ship.vx,ship.vy), tilt=Math.abs(norm(ship.a)), fy=ship.y+FOOT;
+ const pad=L.pads.find(p=>ship.x>=p.x1-6&&ship.x<=p.x2+6&&Math.abs(fy-p.y)<14);
+ if(pad){
+  const fits=ship.x-12>=pad.x1-8&&ship.x+12<=pad.x2+8;
+  if(tilt<TILT&&sp<SAFE&&fits){land(pad);return true;}
+  if(sp>=SAFE)crash("Came in too hot. Touch down slower.",true);
+  else if(tilt>=TILT)crash("Landed crooked and tipped over. Come down upright.",true);
+  else crash("Hung off the edge of the pad and fell over.",true);
+  return true;
+ }
+ const noseIn=inside(pts[0].x,pts[0].y), feetOut=!inside(pts[3].x,pts[3].y)||!inside(pts[4].x,pts[4].y);
+ if(feetOut&&noseIn&&tilt<.7&&sp<SAFE+25){crash("Rough rock is no landing pad. Your rig fell over.",true);return true;}
+ crash("Hull hit the rock.",false);return true;
+}
+function beamLock(){
+ if(Math.abs(norm(ship.a))>=.6)return false;
+ for(const p of L.pads)if(ship.x>p.x1-8&&ship.x<p.x2+8&&ship.y>p.y-95&&ship.y<p.y)return true;
+ return false;
+}
+function update(dt){
+ time+=dt;
+ for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.life-=dt;if(p.life<=0){particles.splice(i,1);continue;}
+  if(p.shard){p.vy+=L.g*dt;p.vx*=.995;p.vy*=.995;p.r+=p.vr*dt;}else{p.vx*=.97;p.vy*=.97;}
+  p.x+=p.vx*dt;p.y+=p.vy*dt;}
+ const th=thrusting()&&fuel>0;
+ if(state==="landed"||state==="fly")elapsed+=dt;
+ if(state==="landed"&&th){state="fly";ship.y-=2;}
+ if(state==="fly"){
+  const N=3,h=dt/N;
+  for(let k=0;k<N&&state==="fly";k++){
+   const lock=beamLock();
+   if(!th){if(lock)ship.a-=norm(ship.a)*Math.min(1,7*h);else ship.a+=SPIN*h;}
+   if(th){const acc=ACC/(1+.07*cargo);ship.vx+=Math.sin(ship.a)*acc*h;ship.vy-=Math.cos(ship.a)*acc*h;fuel=Math.max(0,fuel-BURN*h);
+    if(Math.random()<.9){const c=Math.cos(ship.a),s=Math.sin(ship.a),tx=ship.x-11*s,ty=ship.y+11*c,v=130+Math.random()*80,sp=(Math.random()-.5)*60;
+     particles.push({x:tx,y:ty,vx:ship.vx-Math.sin(ship.a)*v+c*sp,vy:ship.vy+Math.cos(ship.a)*v+s*sp,life:.45,max:.45,col:LASER[(Math.random()*3)|0]});}}
+   ship.vy+=L.g*h;ship.x+=ship.vx*h;ship.y+=ship.vy*h;
+   if(checkHit())break;
+   for(const o of ore){if(!o.got&&Math.hypot(o.x-ship.x,o.y-ship.y)<24){o.got=true;cargo++;beep([990,1480],.06,"square",.05);toast("Ore aboard: "+cargo);
+    for(let i=0;i<14;i++){const a=Math.random()*6.28;particles.push({x:o.x,y:o.y,vx:Math.cos(a)*90,vy:Math.sin(a)*90,life:.5,max:.5,col:"#00e5ff"});}}}
+  }
+  if(fuel<=0&&thrusting()&&Math.random()<.02)toast("Out of fuel");
+ }
+ if(state==="crash"){
+  crashT+=dt;
+  if(crashTip&&!exploded){const target=tipDir*1.75;ship.a+=(target-norm(ship.a))*Math.min(1,5*dt);ship.y+=8*dt;if(crashT>.6)explode();}
+  if(crashT>1.5&&!resultShown){resultShown=true;$("rTitle").textContent="Wrecked";$("rMain").textContent="Retry";$("result").style.display="flex";}
+ }
+ if(state==="won"){wonT+=dt;if(wonT>.9&&!resultShown){resultShown=true;$("rTitle").textContent="Haul Complete";
+  $("rText").textContent="All "+ore.length+" ore home in "+elapsed.toFixed(1)+"s. Best "+save.best[li].toFixed(1)+"s.";
+  $("rMain").textContent=li<LEVELS.length-1?"Next Level":"Play Again";$("result").style.display="flex";}}
+ const f=1-Math.exp(-4*dt);cam.x+=(ship.x-cam.x)*f;cam.y+=(ship.y-cam.y)*f;
+ if(AC&&thrGain)thrGain.gain.setTargetAtTime(state==="fly"&&th?.16:0,AC.currentTime,.03);
+}
+
+/* drawing */
+function drawCave(){
+ const glows=[[20,.10],[11,.28],[5,1]], neon="hsl("+L.hue+",100%,55%)";
+ ctx.lineCap="round";
+ for(const [w,a] of glows){
+  ctx.globalAlpha=a;ctx.fillStyle=neon;ctx.strokeStyle=neon;
+  for(const r of L.rooms)ctx.fillRect(r[0]-w/2,r[1]-w/2,r[2]+w,r[3]+w);
+  for(const t of L.tubes){ctx.lineWidth=t[4]*2+w;ctx.beginPath();ctx.moveTo(t[0],t[1]);ctx.lineTo(t[2],t[3]);ctx.stroke();}
+ }
+ ctx.globalAlpha=1;
+ const inner="#fffdfb";ctx.fillStyle=inner;ctx.strokeStyle=inner;
+ for(const r of L.rooms)ctx.fillRect(r[0],r[1],r[2],r[3]);
+ for(const t of L.tubes){ctx.lineWidth=t[4]*2;ctx.beginPath();ctx.moveTo(t[0],t[1]);ctx.lineTo(t[2],t[3]);ctx.stroke();}
+ for(const d of dust){ctx.globalAlpha=.35+.3*Math.sin(time*1.5+d.p);ctx.fillStyle="hsl("+d.h.toFixed(0)+",90%,70%)";ctx.fillRect(d.x,d.y,d.s,d.s);}
+ ctx.globalAlpha=1;
+}
+function drawPads(){
+ for(const p of L.pads){
+  const home=p.t==="home", col=home?"#00e676":"#ffb800", w=p.x2-p.x1, cx=(p.x1+p.x2)/2;
+  const g=ctx.createLinearGradient(0,p.y-95,0,p.y);
+  g.addColorStop(0,home?"rgba(0,230,118,0)":"rgba(255,184,0,0)");g.addColorStop(1,home?"rgba(0,230,118,.22)":"rgba(255,184,0,.22)");
+  ctx.fillStyle=g;ctx.fillRect(p.x1,p.y-95,w,95);
+  ctx.fillStyle="#ffffff";ctx.strokeStyle="#2a2340";ctx.lineWidth=1.5;ctx.fillRect(p.x1,p.y-2,w,8);ctx.strokeRect(p.x1,p.y-2,w,8);
+  const n=Math.floor(w/11);ctx.shadowColor=col;ctx.shadowBlur=10*dpr;
+  for(let i=0;i<n;i++){const on=(i+Math.floor(time*8))%3===0;ctx.fillStyle=on?col:"#d9d3ea";ctx.fillRect(p.x1+5+i*(w-10)/(n-1)-2,p.y+.5,4,3);}
+  ctx.shadowBlur=0;ctx.fillStyle=col;ctx.font="bold 11px monospace";ctx.textAlign="center";ctx.fillText(home?"HOME":"FUEL",cx,p.y-100);
+ }
+}
+function drawOre(){
+ ore.forEach((o,i)=>{if(o.got)return;const col=i%2?"#ff2bd6":"#00e5ff",bob=Math.sin(time*2+i)*3,r=time*1.6+i;
+  ctx.save();ctx.translate(o.x,o.y+bob);ctx.rotate(r);ctx.shadowColor=col;ctx.shadowBlur=18*dpr;
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(8,0);ctx.lineTo(0,11);ctx.lineTo(-8,0);ctx.closePath();ctx.fill();
+  ctx.shadowBlur=0;ctx.fillStyle="rgba(255,255,255,.75)";ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(8,0);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
+  ctx.restore();});
+}
+function drawShip(){
+ if(state==="crash"&&exploded)return;
+ ctx.save();ctx.translate(ship.x,ship.y);ctx.rotate(ship.a);
+ if(state==="fly"&&thrusting()&&fuel>0){const fl=16+Math.random()*10;ctx.shadowColor="#ff2bd6";ctx.shadowBlur=16*dpr;
+  ctx.fillStyle="#ffb800";ctx.beginPath();ctx.moveTo(-5,9);ctx.lineTo(5,9);ctx.lineTo(0,9+fl);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#ff2bd6";ctx.beginPath();ctx.moveTo(-3,9);ctx.lineTo(3,9);ctx.lineTo(0,9+fl*.6);ctx.closePath();ctx.fill();}
+ ctx.shadowColor="#00e5ff";ctx.shadowBlur=12*dpr;ctx.strokeStyle="#00e5ff";ctx.lineWidth=2.5;ctx.lineCap="round";
+ ctx.beginPath();ctx.moveTo(-8,4);ctx.lineTo(-17,11);ctx.moveTo(8,4);ctx.lineTo(17,11);ctx.stroke();
+ ctx.strokeStyle="#7a5cff";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-6,8);ctx.lineTo(-12,FOOT);ctx.moveTo(6,8);ctx.lineTo(12,FOOT);ctx.stroke();
+ ctx.shadowColor="#ff2bd6";ctx.shadowBlur=14*dpr;ctx.fillStyle="#ffffff";ctx.strokeStyle="#ff2bd6";ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(9,6);ctx.lineTo(5,9);ctx.lineTo(-5,9);ctx.lineTo(-9,6);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.shadowBlur=0;ctx.fillStyle="#00c8ff";ctx.beginPath();ctx.moveTo(0,-8);ctx.lineTo(4,0);ctx.lineTo(-4,0);ctx.closePath();ctx.fill();
+ ctx.restore();
+}
+function drawParticles(){
+ for(const p of particles){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.col;
+  if(p.shard){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.shadowColor=p.col;ctx.shadowBlur=8*dpr;ctx.beginPath();ctx.moveTo(0,-p.s);ctx.lineTo(p.s*.8,p.s*.6);ctx.lineTo(-p.s*.8,p.s*.6);ctx.closePath();ctx.fill();ctx.restore();ctx.shadowBlur=0;}
+  else ctx.fillRect(p.x-1.5,p.y-1.5,3,3);}
+ ctx.globalAlpha=1;
+}
+function draw(){
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#f5f2fc";ctx.fillRect(0,0,W,H);
+ ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*(W/2-cam.x*scale),dpr*(H/2-cam.y*scale));
+ const vx0=cam.x-W/2/scale-20,vx1=cam.x+W/2/scale+20,vy0=cam.y-H/2/scale-20,vy1=cam.y+H/2/scale+20;
+ ctx.lineWidth=1;ctx.lineJoin="round";
+ for(const t of tris){if(t.bx1<vx0||t.bx0>vx1||t.by1<vy0||t.by0>vy1)continue;ctx.fillStyle=t.col;ctx.strokeStyle=t.col;ctx.beginPath();ctx.moveTo(t.p[0].x,t.p[0].y);ctx.lineTo(t.p[1].x,t.p[1].y);ctx.lineTo(t.p[2].x,t.p[2].y);ctx.closePath();ctx.fill();ctx.stroke();}
+ drawCave();drawPads();drawOre();drawParticles();drawShip();
+}
+let hudT=0;
+function hud(dt){
+ hudT+=dt;if(hudT<.1)return;hudT=0;
+ $("lvl").textContent=(li+1)+". "+L.name;
+ $("grav").textContent="G "+(L.g/10).toFixed(1);
+ $("fuel").style.width=fuel.toFixed(0)+"%";
+ $("cargo").textContent="ORE "+cargo+" aboard, "+deposited+"/"+ore.length+" home";
+ const sp=Math.hypot(ship.vx,ship.vy);const e=$("spd");e.textContent="SPD "+sp.toFixed(0);e.style.color=sp<SAFE?"#00a85a":"#e0115f";
+}
+
+function resize(){dpr=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;scale=Math.min(W,H)/430*zoomMul;}
+window.addEventListener("resize",resize);
+
+function buildMenu(){
+ const g=$("levels");g.innerHTML="";
+ LEVELS.forEach((lv,i)=>{const b=document.createElement("button");const open=i<save.unlocked;b.className="btn"+(open?"":" lock");
+  b.innerHTML=(i+1)+". "+lv.name+"<small>G "+(lv.g/10).toFixed(1)+(save.best[i]?" | "+save.best[i].toFixed(1)+"s":"")+"</small>";
+  b.onclick=()=>{if(!open)return;initAudio();loadLevel(i,false);};g.appendChild(b);});
+}
+function openMenu(){pointers.clear();keyThrust=false;buildMenu();$("result").style.display="none";$("menu").style.display="flex";state="menu";}
+
+cv.addEventListener("pointerdown",e=>{e.preventDefault();initAudio();pointers.add(e.pointerId);});
+window.addEventListener("pointerup",e=>pointers.delete(e.pointerId));
+window.addEventListener("pointercancel",e=>pointers.delete(e.pointerId));
+cv.addEventListener("contextmenu",e=>e.preventDefault());
+window.addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){e.preventDefault();initAudio();keyThrust=true;}if(e.code==="Escape")openMenu();});
+window.addEventListener("keyup",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW")keyThrust=false;});
+document.addEventListener("visibilitychange",()=>{pointers.clear();keyThrust=false;});
+$("zin").onclick=()=>{zoomMul=Math.min(3,zoomMul*1.2);resize();};
+$("zout").onclick=()=>{zoomMul=Math.max(.35,zoomMul/1.2);resize();};
+$("menuBtn").onclick=openMenu;
+$("rMenu").onclick=openMenu;
+$("rMain").onclick=()=>{initAudio();if(state==="won")loadLevel(li<LEVELS.length-1?li+1:li,false);else loadLevel(li,false);};
+
+resize();loadLevel(0,true);openMenu();
+let last=performance.now();
+function frame(t){const dt=Math.min(.033,(t-last)/1000);last=t;
+ if(state!=="menu")update(dt);else time+=dt;
+ draw();hud(dt);requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
