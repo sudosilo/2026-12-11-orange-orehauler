@@ -487,6 +487,15 @@ function touchGround(prev){ // returns 'bounce' when the gear absorbs a hard tou
  for(let q=0;q<10;q++)particles.push({x:ship.x+(Math.random()-.5)*24,y:fy-2,vx:(Math.random()-.5)*80+vx*.2,vy:-30-Math.random()*70,life:.5,max:.5,col});
  beep(t==="ice"?[900,1200]:t==="mud"?[90,70]:[180,140],.06,"triangle",.05);toast(SURF[t].msg);
 }
+const SOFT=30;
+function softBounce(prev,pts){
+ const out=pts.filter(p=>!inside(p.x,p.y));let nx=0,ny=0;
+ for(const fp of out)for(let k=0;k<16;k++){const a=k/16*6.283,qx=fp.x+Math.cos(a)*8,qy=fp.y+Math.sin(a)*8;if(inside(qx,qy)){nx+=Math.cos(a);ny+=Math.sin(a);}}
+ let nl=Math.hypot(nx,ny);if(nl===0){nx=ship.x-out[0].x;ny=ship.y-out[0].y;nl=Math.hypot(nx,ny)||1;}nx/=nl;ny/=nl;
+ const vn=ship.vx*nx+ship.vy*ny;if(vn<0){ship.vx-=nx*vn*1.4;ship.vy-=ny*vn*1.4;}
+ ship.x=prev[0]+nx*2.5;ship.y=prev[1]+ny*2.5;if(ship.vx*nx+ship.vy*ny<6){ship.vx+=nx*6;ship.vy+=ny*6;}
+ if(Math.hypot(ship.vx,ship.vy)>8&&Math.random()<.5){beep([150,110],.04,"triangle",.04);for(let q=0;q<4;q++)particles.push({x:out[0].x,y:out[0].y,vx:(Math.random()-.5)*60,vy:(Math.random()-.5)*60,life:.3,max:.3,col:"#ffd400"});}
+ return false;}
 function checkHit(prev){
  const pts=hull();let out=false;for(const p of pts)if(!inside(p.x,p.y)){out=true;break;}
  if(!out)return false;
@@ -495,6 +504,7 @@ function checkHit(prev){
   if(rockGrace>0){ship.x+=n[0]*2;ship.y+=n[1]*2;const vn=(ship.vx-sv[0])*n[0]+(ship.vy-sv[1])*n[1];if(vn<0){ship.vx-=n[0]*vn;ship.vy-=n[1]*vn;}return false;}
   const rs=Math.hypot(ship.vx-sv[0],ship.vy-sv[1]),up=[Math.sin(ship.a),-Math.cos(ship.a)],ang=Math.acos(Math.max(-1,Math.min(1,up[0]*n[0]+up[1]*n[1])));
   if(rs<ST.safe&&ang<PL.tilt+.12){ship.x=prev[0];ship.y=prev[1];perchOn(rk,n);return true;}
+  if(rs<SOFT){ship.x=prev[0]+n[0]*2.5;ship.y=prev[1]+n[1]*2.5;const vn=(ship.vx-sv[0])*n[0]+(ship.vy-sv[1])*n[1];if(vn<0){ship.vx-=n[0]*vn*1.4;ship.vy-=n[1]*vn*1.4;}ship.vx+=n[0]*6;ship.vy+=n[1]*6;return false;}
   if(shieldSave(prev))return true;
   crash(ang>=PL.tilt+.12&&rs<ST.safe?"Touched the asteroid crooked and tumbled.":"Smashed into an asteroid.",false);return true;}
  if(liftT>0&&liftPad&&Math.abs(norm(ship.a))<1.2&&ship.x>liftPad.x1-10&&ship.x<liftPad.x2+10){
@@ -513,6 +523,7 @@ function checkHit(prev){
  if(pad){const fits=ship.x-12*GEO.sx>=pad.x1-8&&ship.x+12*GEO.sx<=pad.x2+8;
   if(tilt<PL.tilt&&sp<ST.safe&&fits){land(pad,0);return true;}
   if(shieldSave(prev))return true;
+  if(sp<SOFT&&tilt>=PL.tilt)return softBounce(prev,pts);
   if(sp>=ST.safe)crash("Came in too hot. Touch down slower.",true);
   else if(tilt>=PL.tilt)crash("Landed crooked and tipped over. Come down upright.",true);
   else crash("Hung off the edge of the pad and fell over.",true);
@@ -531,9 +542,10 @@ function checkHit(prev){
      return false;}
     if(ny>-.6&&align>Math.cos(.62)){if(shieldSave(prev))return true;crash("Hit the wall too hard. The gear folded.",false);return true;}
    }}}
- if(shieldSave(prev))return true;
  const noseIn=inside(pts[0].x,pts[0].y),feetOut=!inside(pts[3].x,pts[3].y)||!inside(pts[4].x,pts[4].y);
  if(feetOut&&noseIn&&tilt<PL.tilt+.12){return touchGround(prev)!=="bounce";}
+ if(sp<SOFT)return softBounce(prev,pts);
+ if(shieldSave(prev))return true;
  if(feetOut&&noseIn&&tilt<.75&&sp<ST.safe+25){crash("Touched down crooked and tipped over.",true);return true;}
  crash("Hull hit the rock.",false);return true;
 }
