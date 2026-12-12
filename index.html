@@ -155,7 +155,7 @@ const mini=$("mini"), mctx=mini.getContext("2d");
 let dpr=1,W=0,H=0,zoomMul=1,scale=1;
 let mode="challenge", L, li=0, ship, cam, ore=[], chain=[], pows=[], fx={}, deposited=0, fuel=100, ST, PL, GEO, shipK=0, shipUp=0, padOn=null;
 let state="menu", particles=[], tris=[], dust=[], spawns=[], mmImg=null, mmB=null;
-let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0, spawnT=0, powT=0, thr=0, lowWarn=0;
+let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0, spawnT=0, powT=0, thr=0, lowWarn=0, liftT=0, liftPad=null;
 const pointers=new Set(); let keyThrust=false, rcsOn=false, keyRcs=false, rotL=false, rotR=false, keyL=false, keyR=false;
 const thrusting=()=>pointers.size>0||keyThrust;
 
@@ -321,6 +321,9 @@ function explode(at){
 function checkHit(prev){
  const pts=hull();let out=false;for(const p of pts)if(!inside(p.x,p.y)){out=true;break;}
  if(!out)return false;
+ if(liftT>0&&liftPad&&Math.abs(norm(ship.a))<1.2&&ship.x>liftPad.x1-10&&ship.x<liftPad.x2+10){
+  const c=Math.cos(ship.a),lowest=Math.max(...hullLocal().map(q=>q[0]*Math.sin(ship.a)+q[1]*c));
+  ship.y=Math.min(ship.y,liftPad.y-lowest-.5);if(ship.vy>0)ship.vy=0;return false;}
  const sp=Math.hypot(ship.vx,ship.vy),an=norm(ship.a),tilt=Math.abs(an);
  const skids=mode==="career"&&save.career.out.skids;
  if(skids&&Math.abs(tilt-Math.PI/2)<PL.tilt){
@@ -408,7 +411,8 @@ function update(dt){
   if(padOn&&fuel<ST.fuel){fuel=Math.min(ST.fuel,fuel+REFUEL*dt);if(Math.random()<.3)particles.push({x:ship.x+(Math.random()-.5)*20,y:padOn.y-2,vx:0,vy:-40-Math.random()*40,life:.5,max:.5,col:"#ffd400"});}
   if(chain.length){const N=3;for(let k=0;k<N&&state==="landed";k++)podStep(dt/N,true);}
  }
- if(state==="landed"&&(want||(rcsing()&&hasFuel))){state="fly";padOn=null;ship.y-=2;if(Math.abs(norm(ship.a))>1)ship.vy-=30;}
+ if(state==="landed"&&(want||(rcsing()&&hasFuel))){state="fly";liftT=.5;liftPad=padOn;padOn=null;ship.y-=2;if(Math.abs(norm(ship.a))>1)ship.vy-=30;}
+ if(liftT>0)liftT-=dt;
  if(state==="fly"){
   const N=3,h=dt/N,acc=ST.acc*PL.accMul*(fx.overdrive?1.5:1),spin=PL.spin*(fx.gyro?.45:1),g=L.g*(fx.grav?.3:1),burn=BURN*PL.burnMul*(fx.surge?0:1);
   for(let k=0;k<N&&state==="fly";k++){
