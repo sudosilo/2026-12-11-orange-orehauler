@@ -35,7 +35,7 @@ p{font-size:13px;line-height:1.5;margin:8px 0}
 <div class="ov" id="menu"><div class="card">
 <h1>ORE HAULER</h1>
 <p>One button. Your ship spins on its own. Hold to stop the spin and fire the engine the way you are pointing.</p>
-<p>Fly the tunnels, grab the glowing ore, bring it home. Land slow and upright on a lit pad. Land anywhere else and your rig falls over.</p>
+<p>Fly close to an ore pod to hook it on your tow line. Haul it back through the tunnels without smashing it into the rock. Swing it into the green beam at home to deliver.</p><p>Land slow and upright on a lit pad. Land anywhere else and your rig falls over.</p>
 <p>Green pad is home. Amber pads refuel.</p>
 <div class="grid" id="levels"></div>
 </div></div>
@@ -82,13 +82,13 @@ const LEVELS=[
   ore:[[550,120],[800,-160],[760,-520],[800,360],[740,700],[1060,120],[1460,90]]}
 ];
 
-const SPIN=2.6, ACC=150, BURN=7, SAFE=45, TILT=0.38, FOOT=13;
+const SPIN=2.6, ACC=190, ROPE=58, PODM=.9, PODSAFE=75, GRAB=34, BURN=7, SAFE=45, TILT=0.38, FOOT=13;
 const HULL=[[0,-15],[-9,6],[9,6],[-12,FOOT],[12,FOOT]];
 const LASER=["#ff2bd6","#00e5ff","#ffb800","#7a5cff"];
 const cv=document.getElementById("c"), ctx=cv.getContext("2d");
 const $=id=>document.getElementById(id);
 let dpr=1, W=0, H=0, zoomMul=1, scale=1;
-let L, li=0, ship, cam, ore, cargo, deposited, fuel, state="menu", particles=[], tris=[], dust=[];
+let pod=null, L, li=0, ship, cam, ore, cargo, deposited, fuel, state="menu", particles=[], tris=[], dust=[];
 let time=0, elapsed=0, crashT=0, crashTip=false, tipDir=1, exploded=false, resultShown=false, wonT=0;
 const pointers=new Set(); let keyThrust=false;
 const thrusting=()=>pointers.size>0||keyThrust;
@@ -128,7 +128,7 @@ function loadLevel(i,showMenu){
  const home=L.pads[0];
  ship={x:(home.x1+home.x2)/2,y:home.y-FOOT,vx:0,vy:0,a:0};
  cargo=0;deposited=0;fuel=100;elapsed=0;particles=[];exploded=false;resultShown=false;
- ore=L.ore.map(o=>({x:o[0],y:o[1],got:false}));
+ ore=L.ore.map(o=>({x:o[0],y:o[1],vx:0,vy:0,got:false}));pod=null;
  buildWorld();
  cam={x:ship.x,y:ship.y};
  state=showMenu?"menu":"landed";
@@ -166,8 +166,7 @@ function boom(){
 function land(pad){
  state="landed";ship.vx=0;ship.vy=0;ship.a=0;ship.y=pad.y-FOOT;fuel=100;
  if(pad.t==="home"){
-  if(cargo>0){deposited+=cargo;toast("Delivered "+cargo+" ore");beep([660,880,1320],.09,"triangle",.07);cargo=0;}
-  else{toast("Home. Refueled");beep([520,780],.08,"triangle");}
+  toast(deposited>=ore.length?"All ore home":"Home. Refueled");beep([520,780],.08,"triangle");
   if(deposited>=ore.length){state="won";wonT=0;
    const b=save.best[li];if(!b||elapsed<b)save.best[li]=elapsed;
    save.unlocked=Math.max(save.unlocked,Math.min(LEVELS.length,li+2));store();}
@@ -178,10 +177,10 @@ function crash(reason,tip){
  $("rText").textContent=reason;
  if(!tip)explode();
 }
-function explode(){
- exploded=true;boom();
+function explode(at){
+ at=at||ship;if(at===ship)exploded=true;boom();
  for(let i=0;i<46;i++){const a=Math.random()*Math.PI*2,v=60+Math.random()*200;
-  particles.push({x:ship.x,y:ship.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1.4+Math.random(),max:2.4,col:LASER[i%4],shard:true,r:Math.random()*6,vr:(Math.random()-.5)*12,s:3+Math.random()*5});}
+  particles.push({x:at.x,y:at.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1.4+Math.random(),max:2.4,col:LASER[i%4],shard:true,r:Math.random()*6,vr:(Math.random()-.5)*12,s:3+Math.random()*5});}
 }
 function checkHit(){
  const pts=hull();
@@ -201,6 +200,24 @@ function checkHit(){
  if(feetOut&&noseIn&&tilt<.7&&sp<SAFE+25){crash("Rough rock is no landing pad. Your rig fell over.",true);return true;}
  crash("Hull hit the rock.",false);return true;
 }
+function podOut(o){if(!inside(o.x,o.y))return true;for(let k=0;k<4;k++){const a=k*Math.PI/2+.785;if(!inside(o.x+Math.cos(a)*8,o.y+Math.sin(a)*8))return true;}return false;}
+function podStep(h,fixed){
+ const o=pod,px=o.x,py=o.y;
+ o.vy+=L.g*h;o.vx*=.999;o.vy*=.999;o.x+=o.vx*h;o.y+=o.vy*h;
+ const dx=o.x-ship.x,dy=o.y-ship.y,d=Math.hypot(dx,dy);
+ if(d>ROPE){const nx=dx/d,ny=dy/d,c=d-ROPE,ws=fixed?0:PODM/(1+PODM),wp=1-ws;
+  ship.x+=nx*c*ws;ship.y+=ny*c*ws;o.x-=nx*c*wp;o.y-=ny*c*wp;
+  const rv=(o.vx-ship.vx)*nx+(o.vy-ship.vy)*ny;
+  if(rv>0){ship.vx+=nx*rv*ws;ship.vy+=ny*rv*ws;o.vx-=nx*rv*wp;o.vy-=ny*rv*wp;}}
+ if(podOut(o)){const sp=Math.hypot(o.vx,o.vy);
+  if(sp>PODSAFE){crash("Cargo pod smashed into the rock. Keep the swing under control.",false);explode(o);pod=null;o.got=true;o.lost=true;return true;}
+  o.x=px;o.y=py;o.vx*=-.2;o.vy*=-.2;}
+ const hp=L.pads[0];
+ if(o.x>hp.x1&&o.x<hp.x2&&o.y>hp.y-95&&o.y<hp.y){o.got=true;pod=null;deposited++;beep([660,880,1320],.09,"triangle",.07);
+  toast(deposited>=ore.length?"All ore delivered. Land home":"Pod delivered "+deposited+"/"+ore.length);
+  for(let i=0;i<18;i++){const a=Math.random()*6.28;particles.push({x:o.x,y:o.y,vx:Math.cos(a)*110,vy:Math.sin(a)*110,life:.6,max:.6,col:"#00e676"});}}
+ return false;
+}
 function beamLock(){
  if(Math.abs(norm(ship.a))>=.6)return false;
  for(const p of L.pads)if(ship.x>p.x1-8&&ship.x<p.x2+8&&ship.y>p.y-95&&ship.y<p.y)return true;
@@ -213,19 +230,20 @@ function update(dt){
   p.x+=p.vx*dt;p.y+=p.vy*dt;}
  const th=thrusting()&&fuel>0;
  if(state==="landed"||state==="fly")elapsed+=dt;
+ if(state==="landed"&&pod){const N=3;for(let k=0;k<N&&state==="landed";k++)podStep(dt/N,true);}
  if(state==="landed"&&th){state="fly";ship.y-=2;}
  if(state==="fly"){
   const N=3,h=dt/N;
   for(let k=0;k<N&&state==="fly";k++){
    const lock=beamLock();
    if(!th){if(lock)ship.a-=norm(ship.a)*Math.min(1,7*h);else ship.a+=SPIN*h;}
-   if(th){const acc=ACC/(1+.07*cargo);ship.vx+=Math.sin(ship.a)*acc*h;ship.vy-=Math.cos(ship.a)*acc*h;fuel=Math.max(0,fuel-BURN*h);
+   if(th){const acc=ACC;ship.vx+=Math.sin(ship.a)*acc*h;ship.vy-=Math.cos(ship.a)*acc*h;fuel=Math.max(0,fuel-BURN*h);
     if(Math.random()<.9){const c=Math.cos(ship.a),s=Math.sin(ship.a),tx=ship.x-11*s,ty=ship.y+11*c,v=130+Math.random()*80,sp=(Math.random()-.5)*60;
      particles.push({x:tx,y:ty,vx:ship.vx-Math.sin(ship.a)*v+c*sp,vy:ship.vy+Math.cos(ship.a)*v+s*sp,life:.45,max:.45,col:LASER[(Math.random()*3)|0]});}}
    ship.vy+=L.g*h;ship.x+=ship.vx*h;ship.y+=ship.vy*h;
    if(checkHit())break;
-   for(const o of ore){if(!o.got&&Math.hypot(o.x-ship.x,o.y-ship.y)<24){o.got=true;cargo++;beep([990,1480],.06,"square",.05);toast("Ore aboard: "+cargo);
-    for(let i=0;i<14;i++){const a=Math.random()*6.28;particles.push({x:o.x,y:o.y,vx:Math.cos(a)*90,vy:Math.sin(a)*90,life:.5,max:.5,col:"#00e5ff"});}}}
+   if(pod){if(podStep(h,false))break;}
+   else for(const o of ore){if(!o.got&&Math.hypot(o.x-ship.x,o.y-ship.y)<GRAB){pod=o;o.vx=ship.vx*.5;o.vy=ship.vy*.5;beep([990,1480],.06,"square",.05);toast("Pod hooked");break;}}
   }
   if(fuel<=0&&thrusting()&&Math.random()<.02)toast("Out of fuel");
  }
@@ -270,10 +288,14 @@ function drawPads(){
  }
 }
 function drawOre(){
- ore.forEach((o,i)=>{if(o.got)return;const col=i%2?"#ff2bd6":"#00e5ff",bob=Math.sin(time*2+i)*3,r=time*1.6+i;
+ if(pod&&state!=="crash"){ctx.shadowColor="#ffb800";ctx.shadowBlur=10*dpr;ctx.strokeStyle="#ffb800";ctx.lineWidth=2;ctx.setLineDash(Math.hypot(pod.x-ship.x,pod.y-ship.y)<ROPE-2?[4,4]:[]);
+  ctx.beginPath();ctx.moveTo(ship.x,ship.y+6);ctx.lineTo(pod.x,pod.y);ctx.stroke();ctx.setLineDash([]);ctx.shadowBlur=0;}
+ ore.forEach((o,i)=>{if(o.got)return;const col=i%2?"#ff2bd6":"#00e5ff",held=o===pod,bob=held?0:Math.sin(time*2+i)*3,r=held?Math.atan2(o.y-ship.y,o.x-ship.x):time*1.6+i;
+  if(!held){ctx.fillStyle=col;ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(o.x,o.y,GRAB,0,6.283);ctx.fill();ctx.globalAlpha=1;}
+  ctx.save();ctx.translate(o.x,o.y+bob);ctx.rotate(r);ctx.strokeStyle="#2a2340";ctx.lineWidth=1.5;ctx.beginPath();for(let k=0;k<6;k++){const a=k*1.047;ctx.lineTo(Math.cos(a)*12,Math.sin(a)*12);}ctx.closePath();ctx.fillStyle="#ffffff";ctx.fill();ctx.stroke();ctx.restore();
   ctx.save();ctx.translate(o.x,o.y+bob);ctx.rotate(r);ctx.shadowColor=col;ctx.shadowBlur=18*dpr;
-  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(8,0);ctx.lineTo(0,11);ctx.lineTo(-8,0);ctx.closePath();ctx.fill();
-  ctx.shadowBlur=0;ctx.fillStyle="rgba(255,255,255,.75)";ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(8,0);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(7,0);ctx.lineTo(0,9);ctx.lineTo(-7,0);ctx.closePath();ctx.fill();
+  ctx.shadowBlur=0;ctx.fillStyle="rgba(255,255,255,.75)";ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(7,0);ctx.lineTo(0,0);ctx.closePath();ctx.fill();
   ctx.restore();});
 }
 function drawShip(){
@@ -310,7 +332,7 @@ function hud(dt){
  $("lvl").textContent=(li+1)+". "+L.name;
  $("grav").textContent="G "+(L.g/10).toFixed(1);
  $("fuel").style.width=fuel.toFixed(0)+"%";
- $("cargo").textContent="ORE "+cargo+" aboard, "+deposited+"/"+ore.length+" home";
+ $("cargo").textContent=(pod?"POD HOOKED, ":"")+deposited+"/"+ore.length+" home";
  const sp=Math.hypot(ship.vx,ship.vy);const e=$("spd");e.textContent="SPD "+sp.toFixed(0);e.style.color=sp<SAFE?"#00a85a":"#e0115f";
 }
 
