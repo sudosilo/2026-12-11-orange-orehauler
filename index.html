@@ -563,6 +563,9 @@ function podStep(h,fixed){
 }
 function dropChain(){if(!chain.length)return;for(const o of chain){o.loose=true;o.noHook=time+1.5;loose.push(o);}chain=[];beep([600,300],.06,"square",.05);toast("Line released");}
 function aliensOn(){return mode==="career"?ship.y<-3500:!!L.aliens;}
+function alienMove(A,ux,uy,d){const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;
+ for(const off of [0,.45,-.45,.9,-.9,1.4,-1.4]){const c=Math.cos(off),s=Math.sin(off),vx=ux*c-uy*s,vy=ux*s+uy*c,nx=A.x+vx*d,ny=A.y+vy*d;if(clear(nx,ny,24)){A.x=nx;A.y=ny;return true;}}return false;}
+function warpFx(x,y){for(let q=0;q<26;q++){const a=Math.random()*6.283,v=40+Math.random()*140;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.6,max:.6,col:q%2?"#2bff9a":"#00e5ff"});}}
 function alienStep(dt){
  const live=state==="fly"||state==="landed"||state==="grounded"||state==="perched";
  for(let i=lasers.length-1;i>=0;i--){const z=lasers[i];z.x+=z.vx*dt;z.y+=z.vy*dt;z.life-=dt;
@@ -581,19 +584,22 @@ function alienStep(dt){
  if(!alien){if(!aliensOn())return;alienT-=dt;if(alienT>0)return;
   const a=-Math.PI/2+(Math.random()-.5)*2.4,d=750;
   let ha=a;for(let k=0;k<24;k++){const t=-Math.PI/2+(Math.random()-.5)*Math.PI*1.6;if(clear(ship.x+Math.cos(t)*215,ship.y+Math.sin(t)*215,26)){ha=t;break;}}
-  alien={x:ship.x+Math.cos(a)*d,y:ship.y+Math.sin(a)*d,ang:ha,phase:"in",t:0,shots:0,spin:0,ox:0,oy:0};
+  let sx=null,sy=null;for(let k=0;k<40;k++){const t=Math.random()*6.283,dd=480+Math.random()*300,x=ship.x+Math.cos(t)*dd,y=ship.y+Math.sin(t)*dd;if(clear(x,y,30)){sx=x;sy=y;break;}}
+  if(sx===null){sx=ship.x+Math.cos(ha)*215;sy=ship.y+Math.sin(ha)*215;if(!clear(sx,sy,24)){alienT=6;return;}warpFx(sx,sy);}
+  alien={x:sx,y:sy,ang:ha,phase:"in",t:0,shots:0,spin:0,ox:0,oy:0};
   toast("Alien raider incoming!");if(AC){const o=AC.createOscillator(),g=AC.createGain();o.type="sine";o.frequency.setValueAtTime(300,AC.currentTime);o.frequency.exponentialRampToValueAtTime(1400,AC.currentTime+.6);g.gain.setValueAtTime(.05,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.7);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.75);}
   return;}
  const A=alien;A.t+=dt;A.spin+=dt*4;
  if(A.phase==="in"){const tx=ship.x+Math.cos(A.ang)*215,ty=ship.y+Math.sin(A.ang)*215,dx=tx-A.x,dy=ty-A.y,dd=Math.hypot(dx,dy);
-  const sp=Math.min(320,dd*3);A.x+=dx/(dd||1)*sp*dt;A.y+=dy/(dd||1)*sp*dt;if(dd<20||A.t>5){A.phase="charge";A.t=0;}}
- else if(A.phase==="charge"){const tx=ship.x+Math.cos(A.ang)*215,ty=ship.y+Math.sin(A.ang)*215;A.x+=(tx-A.x)*Math.min(1,2*dt);A.y+=(ty-A.y)*Math.min(1,2*dt);
+  const sp=Math.min(320,dd*3);if(dd>1)alienMove(A,dx,dy,sp*dt);if(dd<20||A.t>5){A.phase="charge";A.t=0;}}
+ else if(A.phase==="charge"){const tx=ship.x+Math.cos(A.ang)*215,ty=ship.y+Math.sin(A.ang)*215,cd=Math.hypot(tx-A.x,ty-A.y);if(cd>1)alienMove(A,tx-A.x,ty-A.y,Math.min(cd,cd*2*dt));
   if(A.t>1.1){A.phase="fire";A.t=0;}}
- else if(A.phase==="fire"){A.x+=(ship.x+Math.cos(A.ang)*215-A.x)*Math.min(1,dt);A.y+=(ship.y+Math.sin(A.ang)*215-A.y)*Math.min(1,dt);
+ else if(A.phase==="fire"){const fx2=ship.x+Math.cos(A.ang)*215-A.x,fy2=ship.y+Math.sin(A.ang)*215-A.y,fd=Math.hypot(fx2,fy2);if(fd>1)alienMove(A,fx2,fy2,Math.min(fd,fd*dt));
   if(A.t>A.shots*.28&&A.shots<3){const V=430,dx=ship.x-A.x,dy=ship.y-A.y,tf=Math.hypot(dx,dy)/V,ax=ship.x+ship.vx*tf*.8-A.x,ay=ship.y+ship.vy*tf*.8-A.y,l=Math.hypot(ax,ay)||1;
    lasers.push({x:A.x,y:A.y,vx:ax/l*V,vy:ay/l*V,life:2.5});A.shots++;beep([1800,600],.05,"sawtooth",.04);}
   if(A.shots>=3&&A.t>1){A.phase="out";A.t=0;const a=Math.atan2(A.y-ship.y,A.x-ship.x)+(Math.random()-.5)*.8;A.ox=Math.cos(a);A.oy=Math.sin(a);}}
- else if(A.phase==="out"){const sp=200+A.t*700;A.x+=A.ox*sp*dt;A.y+=A.oy*sp*dt;if(A.t>2.5){alien=null;alienT=18+Math.random()*16;}}
+ else if(A.phase==="out"){const sp=200+A.t*700;if(!alienMove(A,A.ox,A.oy,sp*dt)){const a=Math.random()*6.283;A.ox=Math.cos(a);A.oy=Math.sin(a);}
+  if(A.t>2.5){warpFx(A.x,A.y);alien=null;alienT=18+Math.random()*16;}}
 }
 function drawAlienArrow(){
  if(!alien)return;const sx=W/2+(alien.x-cam.x)*scale,sy=H/2+(alien.y-cam.y)*scale*(L.flip?-1:1),m=40;
