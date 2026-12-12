@@ -562,7 +562,7 @@ function podStep(h,fixed){
  return false;
 }
 function dropChain(){if(!chain.length)return;for(const o of chain){o.loose=true;o.noHook=time+1.5;loose.push(o);}chain=[];beep([600,300],.06,"square",.05);toast("Line released");}
-function aliensOn(){return mode==="career"?ship.y<-3500:!!L.aliens;}
+function aliensOn(){return mode!=="career"&&!!L.aliens;}
 function alienMove(A,ux,uy,d){const l=Math.hypot(ux,uy)||1;ux/=l;uy/=l;
  for(const off of [0,.45,-.45,.9,-.9,1.4,-1.4]){const c=Math.cos(off),s=Math.sin(off),vx=ux*c-uy*s,vy=ux*s+uy*c,nx=A.x+vx*d,ny=A.y+vy*d;if(clear(nx,ny,24)){A.x=nx;A.y=ny;return true;}}return false;}
 function warpFx(x,y){for(let q=0;q<26;q++){const a=Math.random()*6.283,v=40+Math.random()*140;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.6,max:.6,col:q%2?"#2bff9a":"#00e5ff"});}}
