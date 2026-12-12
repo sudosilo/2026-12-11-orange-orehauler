@@ -62,7 +62,6 @@ hr{border:0;border-top:1px solid #2a2150;margin:14px 0 4px}
 <p>Rotate with the two round buttons, bottom left. Hold anywhere else on the screen to fire the engine the way the nose points.</p>
 <p>Fly near an ore pod to hook it. Do not smash it into the rock. Swing it into the green beam at home to deliver. Land slow and upright on a lit pad. Touch anything else and you crash. Fuel only refills on pads.</p>
 <p>Grab the shiny gems for short power boosts.</p>
-<button class="btn" id="ctrlBtn" style="width:100%;margin-bottom:6px"></button>
 <button class="btn big" id="careerBtn">CAREER<small id="careerSub"></small></button>
 <h3>CHALLENGES</h3>
 <div class="grid" id="levels"></div>
@@ -134,8 +133,8 @@ const UPG=[
  {k:"safe",a:6,n:"Shock struts",d:"+6 safe landing speed"},{k:"line",a:12,n:"Damped winch",d:"+12 pod impact tolerance"},
  {k:"hitch",a:1,n:"Twin hitch",d:"+1 pod in tow"}];
 const PILOTS=[
- {name:"Vex",style:"Tight",d:"Quick spin. Dampers bleed off drift.",col:"#00e5ff",spin:3.3,accMul:1,burnMul:1,damp:.35,spool:0},
- {name:"Loopy",style:"Loose",d:"Lazy spin. Slides and swings forever.",col:"#ff2bd6",spin:2.0,accMul:1,burnMul:.9,damp:0,spool:0},
+ {name:"Vex",style:"Tight",d:"Fast turning. Dampers bleed off drift.",col:"#00e5ff",spin:3.3,accMul:1,burnMul:1,damp:.35,spool:0},
+ {name:"Loopy",style:"Loose",d:"Slow turning. Slides and swings forever.",col:"#ff2bd6",spin:2.0,accMul:1,burnMul:.9,damp:0,spool:0},
  {name:"Torch",style:"Punchy",d:"Huge thrust. Thirsty engine.",col:"#ff5a2b",spin:2.6,accMul:1.3,burnMul:1.45,damp:.08,spool:0},
  {name:"Drawl",style:"Smooth",d:"Thrust spools up and lingers. Easy on fuel.",col:"#ffd400",spin:2.4,accMul:1.1,burnMul:.75,damp:.04,spool:.45}];
 const PUP=[
@@ -163,7 +162,6 @@ const thrusting=()=>pointers.size>0||keyThrust;
 let save={unlocked:1,best:{},career:{bank:0,ship:0,up:[0,0,0,0],seen:1,total:0,pilot:0,pup:[0,0,0,0],out:{skids:false,rcs:false}}};
 try{const s=JSON.parse(localStorage.getItem("orehauler_v2"));if(s&&s.career)save=s;}catch(e){}
 const C0=save.career;if(!C0.pup)C0.pup=[0,0,0,0];if(C0.pilot===undefined)C0.pilot=0;if(!C0.out)C0.out={skids:false,rcs:false};
-if(!save.ctrl)save.ctrl="pad";
 function store(){try{localStorage.setItem("orehauler_v2",JSON.stringify(save));}catch(e){}}
 const rcsing=()=>(rcsOn||keyRcs)&&mode==="career"&&save.career.out.rcs;
 
@@ -416,9 +414,8 @@ function update(dt){
   for(let k=0;k<N&&state==="fly";k++){
    const prev=[ship.x,ship.y];
    const lock=beamLock(),firing=thr>.02;
-   if(save.ctrl==="spin"){if(!want){if(lock)ship.a-=norm(ship.a)*Math.min(1,7*h);else ship.a+=spin*h;}}
-   else{const L1=rotL||keyL,R1=rotR||keyR;
-    if(L1&&!R1)ship.a-=spin*h;else if(R1&&!L1)ship.a+=spin*h;else if(lock&&!want)ship.a-=norm(ship.a)*Math.min(1,4*h);}
+   const L1=rotL||keyL,R1=rotR||keyR;
+   if(L1&&!R1)ship.a-=spin*h;else if(R1&&!L1)ship.a+=spin*h;else if(lock&&!want)ship.a-=norm(ship.a)*Math.min(1,4*h);
    if(firing){ship.vx+=Math.sin(ship.a)*acc*thr*h;ship.vy-=Math.cos(ship.a)*acc*thr*h;fuel=Math.max(0,fuel-burn*thr*h);
     if(Math.random()<.9*thr){const c=Math.cos(ship.a),s=Math.sin(ship.a),tl=11*GEO.sy,tx=ship.x-tl*s,ty=ship.y+tl*c,v=130+Math.random()*80,sp=(Math.random()-.5)*60;
      particles.push({x:tx,y:ty,vx:ship.vx-Math.sin(ship.a)*v+c*sp,vy:ship.vy+Math.cos(ship.a)*v+s*sp,life:.45,max:.45,col:fx.overdrive?(Math.random()<.5?"#ff5a2b":"#ffd400"):LASER[(Math.random()*3)|0]});}}
@@ -448,7 +445,7 @@ function update(dt){
  const atHome=mode==="career"&&state==="landed"&&padOn===homePad();
  $("hangarBtn").style.display=atHome?"block":"none";$("mini").style.display=mode==="career"&&!atHome?"block":"none";
  $("rcsBtn").style.display=mode==="career"&&save.career.out.rcs&&(state==="fly"||state==="landed")?"block":"none";
- $("pad").style.display=save.ctrl==="pad"&&(state==="fly"||state==="landed")?"flex":"none";
+ $("pad").style.display=(state==="fly"||state==="landed")?"flex":"none";
 }
 
 /* drawing */
@@ -651,8 +648,7 @@ function buildMenu(){
 }
 const rb=$("rcsBtn");
 function rcsOff(){rcsOn=false;rb.classList.remove("on");}
-function ctrlLabel(){$("ctrlBtn").innerHTML="Controls: "+(save.ctrl==="pad"?"Rotate buttons + hold to thrust":"One button auto spin")+"<small>tap to switch</small>";}
-function openMenu(){ctrlLabel();$("pad").style.display="none";pointers.clear();keyThrust=false;rcsOff();buildMenu();$("result").style.display="none";$("hangar").style.display="none";$("menu").style.display="flex";state="menu";
+function openMenu(){$("pad").style.display="none";pointers.clear();keyThrust=false;rcsOff();buildMenu();$("result").style.display="none";$("hangar").style.display="none";$("menu").style.display="flex";state="menu";
  $("mini").style.display="none";$("rcsBtn").style.display="none";$("hangarBtn").style.display="none";}
 
 cv.addEventListener("pointerdown",e=>{e.preventDefault();initAudio();pointers.add(e.pointerId);});
@@ -665,7 +661,6 @@ function holdBtn(id,set){const el=$(id);
  const off=()=>{set(false);el.classList.remove("on");};
  el.addEventListener("pointerup",off);el.addEventListener("pointercancel",off);el.addEventListener("lostpointercapture",off);el.addEventListener("contextmenu",e=>e.preventDefault());}
 holdBtn("rotL",v=>rotL=v);holdBtn("rotR",v=>rotR=v);
-$("ctrlBtn").onclick=()=>{save.ctrl=save.ctrl==="pad"?"spin":"pad";store();ctrlLabel();};
 cv.addEventListener("contextmenu",e=>e.preventDefault());
 window.addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="ArrowUp"||e.code==="KeyW"){e.preventDefault();initAudio();keyThrust=true;}
  if(e.code==="ArrowLeft"||e.code==="KeyA")keyL=true;if(e.code==="ArrowRight"||e.code==="KeyD")keyR=true;
